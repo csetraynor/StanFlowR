@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_stan.R
 \name{mpi_runModel}
 \alias{mpi_runModel}
-\title{Run model with MPI (worker)}
+\title{Run model with MPI (worker, deprecated)}
 \usage{
 mpi_runModel(
   ncores,
@@ -26,7 +26,7 @@ mpi_runModel(
 \arguments{
 \item{ncores}{Number of MPI processes.}
 
-\item{model}{Path to model directory.}
+\item{model}{Full path to compiled Stan executable.}
 
 \item{data}{Path to data file.}
 
@@ -46,8 +46,9 @@ mpi_runModel(
 
 \item{tag}{Optional run tag.}
 
-\item{debugging}{Logical; enable debug output.}
+\item{debugging}{Ignored (was never used).}
 }
 \description{
-Worker function for \code{mpi_run_cmdstan}. Executes via \code{mpirun}.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+Use \code{run_cmdstan(..., mpi = TRUE, mpi_nprocs = ncores)} instead.
 }

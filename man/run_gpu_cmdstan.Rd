@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_stan.R
 \name{run_gpu_cmdstan}
 \alias{run_gpu_cmdstan}
-\title{Run CmdStan with GPU acceleration}
+\title{Run CmdStan with GPU acceleration (deprecated)}
 \usage{
 run_gpu_cmdstan(
   chain,
@@ -33,7 +33,7 @@ run_gpu_cmdstan(
 
 \item{data}{Path to the data file.}
 
-\item{init}{A function that returns a list of initial values, or \code{NULL}.}
+\item{init}{A function that returns a named list of initial values, or \code{NULL}.}
 
 \item{init_dir}{Logical; if \code{TRUE}, use pre-existing init files.}
 
@@ -49,12 +49,11 @@ run_gpu_cmdstan(
 
 \item{tag}{Optional run tag for output file naming.}
 
-\item{method}{Sampling method: \code{"sample"} or \code{"variational"}.}
+\item{method}{Sampling method: \code{"sample"} (default) or \code{"variational"}.}
 
 \item{algorithm}{Algorithm specification (default \code{"hmc engine=nuts"}).}
 
-\item{cuda_modules}{Character string of module load commands for CUDA
-(e.g., \code{"module load CUDA cuDNN"}). Set to \code{NULL} to skip module loading.}
+\item{cuda_modules}{Character string of module load commands for CUDA.}
 
 \item{seed}{Random seed.}
 
@@ -64,6 +63,6 @@ run_gpu_cmdstan(
 Invisibly returns 0.
 }
 \description{
-User-facing function to run a compiled CmdStan model with GPU (CUDA) support.
-Requires CUDA modules to be available on the system.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+Use \code{run_cmdstan(..., cuda_modules = "...")} instead.
 }

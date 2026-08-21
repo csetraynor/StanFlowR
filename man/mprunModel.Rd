@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_stan.R
 \name{mprunModel}
 \alias{mprunModel}
-\title{Run model with OpenMP (worker)}
+\title{Run model with OpenMP (worker, deprecated)}
 \usage{
 mprunModel(
   n_threads,
@@ -24,7 +24,7 @@ mprunModel(
 \arguments{
 \item{n_threads}{Number of threads.}
 
-\item{model}{Path to model directory.}
+\item{model}{Full path to compiled Stan executable.}
 
 \item{data}{Path to data file.}
 
@@ -43,6 +43,6 @@ mprunModel(
 \item{algorithm}{Algorithm specification.}
 }
 \description{
-Worker function for \code{run_mp_cmdstan}. Sets \code{STAN_NUM_THREADS} and
-executes the compiled Stan binary.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+Use \code{run_cmdstan(..., n_threads = n_threads)} instead.
 }

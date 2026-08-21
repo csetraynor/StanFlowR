@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_stan.R
 \name{mpi_run_cmdstan}
 \alias{mpi_run_cmdstan}
-\title{Run CmdStan with MPI (Torsten)}
+\title{Run CmdStan with MPI (deprecated)}
 \usage{
 mpi_run_cmdstan(
   ncores = 1,
@@ -37,7 +37,7 @@ mpi_run_cmdstan(
 
 \item{data}{Path to the data file.}
 
-\item{init}{A function that returns a list of initial values, or \code{NULL}.}
+\item{init}{A function that returns a named list of initial values, or \code{NULL}.}
 
 \item{init_dir}{Logical; if \code{TRUE}, use pre-existing init files.}
 
@@ -57,9 +57,9 @@ mpi_run_cmdstan(
 
 \item{metric_file}{Optional path to metric file.}
 
-\item{debugging}{Logical; enable debug output.}
+\item{debugging}{Ignored (was never used).}
 
-\item{method}{Sampling method: \code{"sample"} or \code{"variational"}.}
+\item{method}{Sampling method: \code{"sample"} (default) or \code{"variational"}.}
 
 \item{seed}{Random seed.}
 
@@ -69,5 +69,6 @@ mpi_run_cmdstan(
 Invisibly returns 0.
 }
 \description{
-User-facing function to run a model via MPI for parallel execution.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+Use \code{run_cmdstan(..., mpi = TRUE, mpi_nprocs = ncores)} instead.
 }

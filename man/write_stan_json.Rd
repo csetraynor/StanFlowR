@@ -2,15 +2,32 @@
 % Please edit documentation in R/misc.R
 \name{write_stan_json}
 \alias{write_stan_json}
-\title{Write data in Stan JSON format}
+\title{Write data or initial values to JSON for CmdStan}
 \usage{
 write_stan_json(data, file)
 }
 \arguments{
-\item{data}{A named list of R objects (numeric vectors, matrices, data.frames, logicals, or lists).}
+\item{data}{A named list of R objects (scalars, vectors, matrices, arrays).}
 
-\item{file}{Path to the output JSON file.}
+\item{file}{Output file path. Use \code{""} for stdout.}
+}
+\value{
+Invisibly returns the file path.
 }
 \description{
-Writes a named list of data to a JSON file suitable for CmdStan input.
+Writes a named list of R objects to a JSON file compatible with CmdStan's
+\code{data file=} and \code{init=} arguments.
+}
+\details{
+Type handling:
+\itemize{
+\item Scalars are written as JSON scalars (not length-1 arrays)
+\item Logical values are converted to integers (0/1)
+\item Factors are converted to integers
+\item Matrices are written as 2D arrays (list of row vectors) matching
+CmdStan's row-major expectation
+\item Arrays of dimension > 2 are written as nested lists following
+row-major ordering
+\item Data frames are converted via \code{data.matrix()}
+}
 }

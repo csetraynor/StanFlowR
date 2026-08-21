@@ -2,7 +2,7 @@
 % Please edit documentation in R/run_stan.R
 \name{run_mp_cmdstan}
 \alias{run_mp_cmdstan}
-\title{Run CmdStan with OpenMP (multi-threaded)}
+\title{Run CmdStan with OpenMP threading (deprecated)}
 \usage{
 run_mp_cmdstan(
   n_threads = 1,
@@ -34,7 +34,7 @@ run_mp_cmdstan(
 
 \item{data}{Path to the data file.}
 
-\item{init}{A function that returns a list of initial values, or \code{NULL}.}
+\item{init}{A function that returns a named list of initial values, or \code{NULL}.}
 
 \item{init_dir}{Logical; if \code{TRUE}, use pre-existing init files.}
 
@@ -60,5 +60,6 @@ run_mp_cmdstan(
 Invisibly returns 0.
 }
 \description{
-User-facing function to run a model with OpenMP threading.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+Use \code{run_cmdstan(..., n_threads = n)} instead.
 }

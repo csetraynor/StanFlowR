@@ -2,7 +2,7 @@
 % Please edit documentation in R/stanTools.R
 \name{new_stanrdump}
 \alias{new_stanrdump}
-\title{Write objects in Stan rdump format}
+\title{Write objects in Stan rdump or JSON format}
 \usage{
 new_stanrdump(
   list,
@@ -10,7 +10,8 @@ new_stanrdump(
   append = FALSE,
   envir = parent.frame(),
   width = options("width")$width,
-  quiet = FALSE
+  quiet = FALSE,
+  format = c("json", "rdump")
 )
 }
 \arguments{
@@ -18,18 +19,20 @@ new_stanrdump(
 
 \item{file}{Output file path (default \code{""} for stdout).}
 
-\item{append}{Logical; append to existing file?}
+\item{append}{Logical; append to existing file? (rdump only)}
 
 \item{envir}{Environment from which to retrieve objects.}
 
-\item{width}{Line width for formatting.}
+\item{width}{Line width for formatting (rdump only).}
 
 \item{quiet}{Logical; suppress warnings?}
+
+\item{format}{Output format: \code{"json"} (default) or \code{"rdump"}.}
 }
 \value{
-Invisibly, a character vector of names that required dimension info.
+Invisibly, a character vector of valid names written.
 }
 \description{
-Writes R objects (vectors, matrices, arrays) in the Stan rdump text format
-suitable for CmdStan's \code{data file=} argument.
+Writes R objects (vectors, matrices, arrays) in Stan rdump text format or
+JSON format suitable for CmdStan's \code{data file=} and \code{init=} arguments.
 }

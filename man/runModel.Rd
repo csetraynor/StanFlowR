@@ -25,7 +25,7 @@ runModel(
 )
 }
 \arguments{
-\item{model}{Path to model directory.}
+\item{model}{Full path to the compiled Stan executable.}
 
 \item{data}{Path to data file.}
 
@@ -57,9 +57,9 @@ runModel(
 
 \item{metric_file}{Optional path to metric file for adapted runs.}
 
-\item{adapt_args}{Optional extra adapt arguments string (e.g., \code{"init_buffer=0 window=0 term_buffer=50"}).}
+\item{adapt_args}{Optional extra adapt arguments string.}
 }
 \description{
-Core worker function that executes a compiled CmdStan binary via \code{system()}.
-Supports sampling and variational inference methods.
+Executes a compiled CmdStan binary via \code{system()}.
+Accepts the full path to the executable directly.
 }

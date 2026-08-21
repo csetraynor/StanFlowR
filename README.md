@@ -1,2 +1,66 @@
 # StanFlowR
-Orchestrate Stan Model Workflows via Native CmdStan Command Line
+
+An R package for orchestrating Stan and Torsten model workflows through native CmdStan command-line tools.
+
+> **Status: active development, not stable.** The API may change without notice and this package is not production-ready. Test coverage is partial and some workflows (Nextflow/HPC generation in particular) are not yet exercised by automated tests.
+
+## Objective
+
+StanFlowR aims to run reproducible Bayesian modelling workflows — Stan and Torsten (Stan's pharmacometrics fork) — on HPC clusters and cloud compute, without requiring `cmdstanr` or `rstan`. It shells out directly to CmdStan's `make` build system and compiled binaries, manages the model/data/output directory layout, and supports MPI-parallel sampling (`mpirun`), OpenMP threading, and GPU offload. For cluster submission it can generate SLURM-targeting Nextflow pipelines that wrap its own run functions.
+
+## Requirements
+
+These are inferred from what the code actually shells out to; none are declared in `DESCRIPTION`'s `SystemRequirements` (there isn't one):
+
+- A CmdStan or Torsten installation, reachable via `options(StanFlowR.cmdstan_path = ...)` or `Sys.setenv(CMDSTAN_PATH = ...)`. Compilation runs `make` inside that directory.
+- For `run_cmdstan(mpi = TRUE, ...)`: an MPI-enabled CmdStan/Torsten build and `mpirun` on `PATH`.
+- For `generate_nextflow()`/`launch_nextflow()`: the `nextflow` binary (installable via `install_nextflow()`) and Java ≥ 11. Generated jobs assume a SLURM cluster with an environment-modules system (`module load ...`).
+
+## Installation
+
+Not on CRAN.
+
+```r
+# install.packages("remotes")
+remotes::install_github("csetraynor/StanFlowR")
+```
+
+## Usage
+
+```r
+library(StanFlowR)
+
+create_project_skeleton()   # Models/, Scripts/, DerivedData/, ...
+
+# place your Stan program at Models/mymodel.stan, then:
+cmdstan_mkdir("mymodel")    # stages it under Models/mymodel/model/
+
+write_data(list(N = 10L, y = rnorm(10)),
+           modelName = "mymodel", tag = "v1")   # -> Models/mymodel/data/mymodel_v1.data.json
+
+options(StanFlowR.cmdstan_path = "/path/to/cmdstan")   # or Sys.setenv(CMDSTAN_PATH = ...)
+compile_cmdstan("mymodel")
+
+run_cmdstan(chain = 1, modelName = "mymodel", tag = "v1",
+            data = "Models/mymodel/data/mymodel_v1.data.json")
+
+post <- read_post("mymodel", tag = "v1")
+```
+
+For MPI, pass `mpi = TRUE, mpi_nprocs = <n>` to `run_cmdstan()`. For cluster submission, `generate_nextflow()` writes a `.nf` file that calls `run_cmdstan()` per chain as a SLURM job; `launch_nextflow()` runs it.
+
+See `man/` for full argument documentation of each exported function (there are no vignettes yet).
+
+## Status
+
+Works today: local/MPI/threaded CmdStan compilation and execution, CmdStan CSV output reading, project-directory scaffolding, Nextflow/SLURM script generation.
+
+Not yet in place:
+- Cloud HPC platform support (e.g. Metworx) is planned but not implemented — the only cluster target today is generic SLURM, via generated Nextflow scripts.
+- No CI, no Docker/Singularity/Apptainer images.
+- Test coverage is limited to `write_stan_json()`/`new_stanrdump()`/`is_legal_stan_vname()`; the compile/run/Nextflow code paths are untested.
+- Several `run_stan.R` functions (`run_cmdstan_fixed`, `run_gpu_cmdstan`, `run_mp_cmdstan`, `mpi_run_cmdstan`, `mprunModel`, `mpi_runModel`) are deprecated wrappers kept for backward compatibility; use `run_cmdstan()` instead.
+
+## License
+
+GPL (>= 3). See `LICENSE.md`.
