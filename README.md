@@ -8,14 +8,6 @@ An R package for orchestrating Stan and Torsten model workflows through native C
 
 StanFlowR aims to run reproducible Bayesian modelling workflows — Stan and Torsten (Stan's pharmacometrics fork) — on HPC clusters and cloud compute, without requiring `cmdstanr` or `rstan`. It shells out directly to CmdStan's `make` build system and compiled binaries, manages the model/data/output directory layout, and supports MPI-parallel sampling (`mpirun`), OpenMP threading, and GPU offload. For cluster submission it can generate SLURM-targeting Nextflow pipelines that wrap its own run functions.
 
-## Requirements
-
-These are inferred from what the code actually shells out to; none are declared in `DESCRIPTION`'s `SystemRequirements` (there isn't one):
-
-- A CmdStan or Torsten installation, reachable via `options(StanFlowR.cmdstan_path = ...)` or `Sys.setenv(CMDSTAN_PATH = ...)`. Compilation runs `make` inside that directory.
-- For `run_cmdstan(mpi = TRUE, ...)`: an MPI-enabled CmdStan/Torsten build and `mpirun` on `PATH`.
-- For `generate_nextflow()`/`launch_nextflow()`: the `nextflow` binary (installable via `install_nextflow()`) and Java ≥ 11. Generated jobs assume a SLURM cluster with an environment-modules system (`module load ...`).
-
 ## Installation
 
 Not on CRAN.
@@ -55,8 +47,8 @@ See `man/` for full argument documentation of each exported function (there are 
 
 Works today: local/MPI/threaded CmdStan compilation and execution, CmdStan CSV output reading, project-directory scaffolding, Nextflow/SLURM script generation.
 
-Not yet in place:
-- Cloud HPC platform support (e.g. Metworx) is planned but not implemented — the only cluster target today is generic SLURM, via generated Nextflow scripts.
+TO DO:
+- Cloud HPC platform support (e.g. Metworx) 
 - No CI, no Docker/Singularity/Apptainer images.
 - Test coverage is limited to `write_stan_json()`/`new_stanrdump()`/`is_legal_stan_vname()`; the compile/run/Nextflow code paths are untested.
 - Several `run_stan.R` functions (`run_cmdstan_fixed`, `run_gpu_cmdstan`, `run_mp_cmdstan`, `mpi_run_cmdstan`, `mprunModel`, `mpi_runModel`) are deprecated wrappers kept for backward compatibility; use `run_cmdstan()` instead.
