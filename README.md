@@ -41,11 +41,23 @@ post <- read_post("mymodel", tag = "v1")
 
 For MPI, pass `mpi = TRUE, mpi_nprocs = <n>` to `run_cmdstan()`. For cluster submission, `generate_nextflow()` writes a `.nf` file that calls `run_cmdstan()` per chain as a SLURM job; `launch_nextflow()` runs it.
 
+### Creating a child model from an existing one
+
+`copy_model_from()` is the Stan/Torsten analogue of `bbr::copy_model_from()`: it copies a parent's `.stan` file into a new model directory, prepends a header recording the parent/date/description, writes a metadata YAML file, and (optionally) copies the parent's data/init files renamed to the child's name. It never copies fit output.
+
+```r
+copy_model_from("mod3", "mod4", description = "Reduced covariates: fix CRCL/B4SIGENE/ALB/SEXM at run6")
+
+model_lineage("mod4")           # e.g. c("mod3", "mod4")
+model_tree()                    # all models, with parent/description/tags
+check_parent_changed("mod4")    # has mod3's .stan changed since mod4 was copied?
+```
+
 See `man/` for full argument documentation of each exported function (there are no vignettes yet).
 
 ## Status
 
-Works today: local/MPI/threaded CmdStan compilation and execution, CmdStan CSV output reading, project-directory scaffolding, Nextflow/SLURM script generation.
+Works today: local/MPI/threaded CmdStan compilation and execution, CmdStan CSV output reading, project-directory scaffolding, Nextflow/SLURM script generation, model lineage (`copy_model_from()`/`model_lineage()`/`model_tree()`/`check_parent_changed()`).
 
 TO DO:
 - Cloud HPC platform support (e.g. Metworx) 
