@@ -20,9 +20,12 @@ Imports:
     assertthat,
     coda,
     data.table,
+    ggplot2,
     magrittr,
+    patchwork,
     posterior,
     readr,
+    stats,
     yaml
 Suggests:
     testthat (>= 3.0.0)
