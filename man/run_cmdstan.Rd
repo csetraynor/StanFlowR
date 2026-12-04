@@ -28,6 +28,7 @@ run_cmdstan(
   cuda_modules = NULL,
   init_format = c("json", "rdump"),
   refresh = 100,
+  save_warmup = FALSE,
   seed = sample.int(.Machine$integer.max, 1),
   ...
 )
@@ -82,9 +83,23 @@ CmdStan v2.26+) or \code{"rdump"} for legacy behavior.}
 
 \item{refresh}{Progress print interval (default 100; 0 = silent).}
 
+\item{save_warmup}{Logical (default \code{FALSE}). When \code{TRUE}, adds
+\code{save_warmup=1} so the output CSV also contains the warmup draws
+(including generated quantities), ahead of the post-warmup draws --
+output file size grows by roughly a factor of
+\code{1 + warmup/iter}. Warmup draws are for monitoring the sampler
+only (step size/treedepth adaptation, early divergences) -- they are
+not valid posterior draws. Readers of the resulting CSV (see
+\code{read_post(include_warmup = ...)}) exclude them by default. Only
+valid for \code{method = "sample"}; ignored (with a warning) otherwise.
+Must be \code{TRUE} or \code{FALSE} -- anything else is an error.}
+
 \item{seed}{Random seed.}
 
-\item{...}{Currently ignored.}
+\item{...}{Not used. Any named argument here is an error: earlier versions
+silently ignored unrecognised arguments (e.g. a leftover \code{ncores=}),
+which meant typos or stale arguments (such as the deprecated
+\code{mpi_run_cmdstan()}'s \code{ncores}) had no effect and no warning.}
 }
 \value{
 Invisibly returns 0.

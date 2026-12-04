@@ -20,6 +20,8 @@
 #' @param mpi_nprocs Number of MPI processes.
 #' @param n_threads Optional; sets \code{STAN_NUM_THREADS} env var.
 #' @param cuda_modules Optional CUDA module-load command string.
+#' @param save_warmup Logical; add \code{save_warmup=1} under \code{sample}.
+#'   Only has an effect when \code{method == "sample"}.
 #' @return Character string: the full command.
 #' @noRd
 .build_cmdstan_cmd <- function(exe_path, method, data_file, init_file,
@@ -29,7 +31,8 @@
                                algorithm,
                                metric_file, adapt_args,
                                mpi, mpi_nprocs,
-                               n_threads, cuda_modules) {
+                               n_threads, cuda_modules,
+                               save_warmup = FALSE) {
   # Shell prefix (env vars, module loads) — mutually exclusive
   prefix <- ""
   if (!is.null(n_threads)) {
@@ -58,6 +61,7 @@
     metric_str <- if (!is.null(metric_file)) {
       paste0(" metric_file=", metric_file)
     } else ""
+    save_warmup_str <- if (isTRUE(save_warmup)) " save_warmup=1" else ""
     cmd <- paste0(exe_cmd,
                   " sample algorithm=", algorithm,
                   " max_depth=", max_depth,
@@ -66,6 +70,7 @@
                   adapt_str,
                   " num_samples=", iter,
                   " num_warmup=", warmup,
+                  save_warmup_str,
                   " thin=", thin,
                   " adapt delta=", adapt_delta,
                   " data file=", data_file,
@@ -121,8 +126,21 @@
 #' @param init_format Init file format: \code{"json"} (default, recommended for
 #'   CmdStan v2.26+) or \code{"rdump"} for legacy behavior.
 #' @param refresh Progress print interval (default 100; 0 = silent).
+#' @param save_warmup Logical (default \code{FALSE}). When \code{TRUE}, adds
+#'   \code{save_warmup=1} so the output CSV also contains the warmup draws
+#'   (including generated quantities), ahead of the post-warmup draws --
+#'   output file size grows by roughly a factor of
+#'   \code{1 + warmup/iter}. Warmup draws are for monitoring the sampler
+#'   only (step size/treedepth adaptation, early divergences) -- they are
+#'   not valid posterior draws. Readers of the resulting CSV (see
+#'   \code{read_post(include_warmup = ...)}) exclude them by default. Only
+#'   valid for \code{method = "sample"}; ignored (with a warning) otherwise.
+#'   Must be \code{TRUE} or \code{FALSE} -- anything else is an error.
 #' @param seed Random seed.
-#' @param ... Currently ignored.
+#' @param ... Not used. Any named argument here is an error: earlier versions
+#'   silently ignored unrecognised arguments (e.g. a leftover \code{ncores=}),
+#'   which meant typos or stale arguments (such as the deprecated
+#'   \code{mpi_run_cmdstan()}'s \code{ncores}) had no effect and no warning.
 #' @return Invisibly returns 0.
 #' @export
 run_cmdstan <- function(chain, modelName,
@@ -139,9 +157,24 @@ run_cmdstan <- function(chain, modelName,
                         n_threads = NULL, cuda_modules = NULL,
                         init_format = c("json", "rdump"),
                         refresh = 100,
+                        save_warmup = FALSE,
                         seed = sample.int(.Machine$integer.max, 1), ...) {
+  unknown_args <- names(list(...))
+  if (length(unknown_args) > 0) {
+    stop("run_cmdstan(): unknown argument(s): ", paste(unknown_args, collapse = ", "),
+        ". To run chains via MPI, use mpi = TRUE and mpi_nprocs = <ranks> ",
+        "(not ncores, which no longer exists).", call. = FALSE)
+  }
   method <- match.arg(method)
   init_format <- match.arg(init_format)
+
+  if (!is.logical(save_warmup) || length(save_warmup) != 1L || is.na(save_warmup))
+    stop("'save_warmup' must be TRUE or FALSE.", call. = FALSE)
+  if (save_warmup && method != "sample") {
+    warning("'save_warmup' is ignored for method = '", method,
+            "' (only valid for method = \"sample\").", call. = FALSE)
+    save_warmup <- FALSE
+  }
 
   prep <- .prepare_run(chain, modelName, init, init_dir, data, tag, seed,
                        init_format = init_format)
@@ -165,7 +198,8 @@ run_cmdstan <- function(chain, modelName,
     refresh       = refresh, algorithm = algorithm,
     metric_file   = metric_file, adapt_args = adapt_args,
     mpi           = mpi, mpi_nprocs = mpi_nprocs,
-    n_threads     = n_threads, cuda_modules = cuda_modules
+    n_threads     = n_threads, cuda_modules = cuda_modules,
+    save_warmup   = save_warmup
   )
 
   .run_system(cmd, description = paste("CmdStan", method))

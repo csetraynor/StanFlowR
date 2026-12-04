@@ -10,7 +10,29 @@
 #' @param memory Character. Memory allocation (e.g. \code{"8 GB"}).
 #' @param time_limit Character. Wall-time limit (e.g. \code{"24h"}).
 #' @param label Character. Nextflow process label.
-#' @param ncores Integer. Number of tasks passed to \code{--ntasks}.
+#' @param ncores Integer. Number of tasks passed to \code{--ntasks} when
+#'   \code{mpi = FALSE} (serial run; unchanged behaviour). Default \code{1L}.
+#'   Deprecated for \code{mpi = TRUE}: has no effect there (superseded by
+#'   \code{mpi_nprocs}) -- if supplied together with \code{mpi = TRUE}, a
+#'   warning is issued suggesting \code{mpi_nprocs} instead. Never written
+#'   into the generated \code{run_cmdstan()} call either way, since
+#'   \code{run_cmdstan()} now errors on unknown arguments (it was always a
+#'   no-op there).
+#' @param mpi Logical. Generate an MPI-enabled run? Default \code{FALSE}. When
+#'   \code{TRUE}, the generated \code{run_cmdstan()} call gets
+#'   \code{mpi = TRUE, mpi_nprocs = mpi_nprocs}, and \code{clusterOptions}
+#'   requests \code{mpi_nprocs} ranks on a single node (\code{--nodes=1
+#'   --ntasks=<mpi_nprocs> --cpus-per-task=1}) instead of \code{--ntasks=
+#'   <ncores>}. One Nextflow task per chain, as before -- total cores
+#'   requested across the run is \code{n_chains * mpi_nprocs}, noted in the
+#'   generated file's header comment.
+#' @param mpi_nprocs Integer. MPI ranks per chain when \code{mpi = TRUE}
+#'   (ignored otherwise). Default \code{1L}.
+#' @param save_warmup Logical. Default \code{FALSE}. When \code{TRUE}, the
+#'   generated \code{run_cmdstan()} call gets \code{save_warmup = TRUE}
+#'   (see \code{run_cmdstan()}'s own docs for what that does and its
+#'   output-size cost). \code{FALSE} (the default) leaves the generated
+#'   file unchanged from before this argument existed.
 #' @param module_load Character. Colon-separated module string passed to
 #'   the Nextflow \code{module} directive.
 #' @param n_chains Integer. Number of MCMC chains.
@@ -40,7 +62,10 @@ generate_nextflow <- function(outfile,
                               memory,
                               time_limit,
                               label,
-                              ncores,
+                              ncores = 1L,
+                              mpi = FALSE,
+                              mpi_nprocs = 1L,
+                              save_warmup = FALSE,
                               module_load,
                               n_chains,
                               methods,
@@ -74,6 +99,14 @@ generate_nextflow <- function(outfile,
   .nfw_check_string(time_limit,    "time_limit")
   .nfw_check_string(label,         "label")
   .nfw_check_int(ncores,           "ncores")
+  if (!is.logical(mpi) || length(mpi) != 1L)
+    stop("'mpi' must be a single logical value.", call. = FALSE)
+  .nfw_check_int(mpi_nprocs,       "mpi_nprocs")
+  if (!missing(ncores) && mpi)
+    warning("'ncores' is ignored when mpi = TRUE (superseded by mpi_nprocs); ",
+           "set mpi_nprocs instead.", call. = FALSE)
+  if (!is.logical(save_warmup) || length(save_warmup) != 1L)
+    stop("'save_warmup' must be a single logical value.", call. = FALSE)
   .nfw_check_string(module_load,   "module_load")
   .nfw_check_int(n_chains,         "n_chains")
   .nfw_check_string(methods,       "methods")
@@ -105,9 +138,39 @@ generate_nextflow <- function(outfile,
          call. = FALSE)
 
   # --- build derived values ---
-  cluster_opts <- paste0("'--ntasks=", ncores, "'")
+  cluster_opts <- if (mpi) {
+    paste0("'--nodes=1 --ntasks=", mpi_nprocs, " --cpus-per-task=1'")
+  } else {
+    paste0("'--ntasks=", ncores, "'")
+  }
   if (!is.null(additional_cluster_options) && nzchar(additional_cluster_options))
     cluster_opts <- paste0(cluster_opts, " + ' ", additional_cluster_options, "'")
+
+  # Header comment, mpi = TRUE only -- mpi = FALSE output stays byte-identical
+  # to before this argument existed. 
+  # Removed Header do not work with latest NextFlow version
+  # header_comment <- if (mpi) {
+  #   paste0("# MPI run: ", n_chains, " chain(s) x ", mpi_nprocs,
+  #         " rank(s)/chain = ", n_chains * mpi_nprocs, " cores total\n")
+  # } else {
+  #   ""
+  # }
+
+  # run_cmdstan()'s MPI argument lines -- empty when mpi = FALSE, so the
+  # ncores no-op is simply gone with no replacement (identical output).
+  run_cmdstan_mpi_args <- if (mpi) {
+    paste0("mpi       = TRUE,\n              mpi_nprocs = ", mpi_nprocs, ",\n              ")
+  } else {
+    ""
+  }
+
+  # save_warmup = FALSE (default) -> empty, generated file byte-identical
+  # to before this argument existed.
+  run_cmdstan_save_warmup_arg <- if (save_warmup) {
+    "save_warmup = TRUE,\n              "
+  } else {
+    ""
+  }
 
   compile_str <- if (compile) "TRUE" else "FALSE"
 
@@ -165,8 +228,7 @@ generate_nextflow <- function(outfile,
     '  source("!{initsfile}")\n',
     '\n',
     '  start.time <- Sys.time()\n',
-    '  run_cmdstan(ncores    = ', ncores, ',\n',
-    '              chain     = !{chain},\n',
+    '  run_cmdstan(', run_cmdstan_mpi_args, run_cmdstan_save_warmup_arg, 'chain     = !{chain},\n',
     '              init      = ', init_call, ',\n',
     '              modelName = mod_name,\n',
     '              tag       = label_tag,\n',

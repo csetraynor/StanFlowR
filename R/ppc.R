@@ -123,7 +123,7 @@ vpc_bin_summary <- function(time, y, yrep, bins = 10, probs = c(0.05, 0.5, 0.95)
       sim_summary <- apply(sim_q, 1, function(z) stats::quantile(z, c(0.05, 0.5, 0.95), na.rm = TRUE))
       row <- data.frame(
         group = g, bin = b, bin_mid = bin_mid[which(levels(bin_id) == b)], n = length(ix)
-      )
+      , stringsAsFactors = FALSE)
       for (p in seq_along(probs)) {
         pname <- paste0("p", probs[p] * 100)
         row[[paste0("obs_", pname)]] <- obs_q[p]
@@ -189,7 +189,7 @@ eta_shrinkage <- function(eta_hat, omega) {
     sd_eta_hat = sd_hat,
     omega = omega,
     shrinkage = 1 - sd_hat / omega
-  )
+  , stringsAsFactors = FALSE)
 }
 
 #' Eta vs. covariate plot
@@ -201,7 +201,7 @@ eta_shrinkage <- function(eta_hat, omega) {
 #'   covariates, boxplot for factor covariates) of `eta` vs `covariate`.
 #' @export
 eta_vs_covariate_plot <- function(eta, covariate, eta_label = "eta", covariate_label = "covariate") {
-  df <- data.frame(eta = eta, covariate = covariate)
+  df <- data.frame(eta = eta, covariate = covariate, stringsAsFactors = FALSE)
   p <- ggplot2::ggplot(df, ggplot2::aes(x = covariate, y = eta))
   if (is.numeric(covariate)) {
     p <- p + ggplot2::geom_point(alpha = 0.6) +
@@ -227,10 +227,10 @@ prior_posterior_overlay <- function(draws, prior_mean, prior_sd, label = "") {
   x_range <- range(c(draws, prior_mean - 4 * prior_sd, prior_mean + 4 * prior_sd))
   prior_curve <- data.frame(
     x = seq(x_range[1], x_range[2], length.out = 200)
-  )
+  , stringsAsFactors = FALSE)
   prior_curve$density <- stats::dnorm(prior_curve$x, prior_mean, prior_sd)
   ggplot2::ggplot() +
-    ggplot2::geom_density(data = data.frame(x = draws), ggplot2::aes(x = x),
+    ggplot2::geom_density(data = data.frame(x = draws, stringsAsFactors = FALSE), ggplot2::aes(x = x),
                           fill = "steelblue", alpha = 0.4, color = "steelblue") +
     ggplot2::geom_line(data = prior_curve, ggplot2::aes(x = x, y = density),
                        color = "red", linetype = "dashed", linewidth = 0.8) +
@@ -269,11 +269,109 @@ map_draw_to_params <- function(draw_row, param_map) {
 ppc_coverage_table <- function(y_obs, lo, hi, group = NULL) {
   inside <- y_obs >= lo & y_obs <= hi
   overall <- data.frame(group = "overall", n = length(y_obs),
-                        n_inside = sum(inside), pct_inside = 100 * mean(inside))
+                        n_inside = sum(inside), pct_inside = 100 * mean(inside), stringsAsFactors = FALSE)
   if (is.null(group)) return(overall)
   by_group <- do.call(rbind, lapply(split(inside, group), function(x) {
-    data.frame(n = length(x), n_inside = sum(x), pct_inside = 100 * mean(x))
+    data.frame(n = length(x), n_inside = sum(x), pct_inside = 100 * mean(x), stringsAsFactors = FALSE)
   }))
   by_group$group <- rownames(by_group)
   rbind(overall, by_group[, c("group", "n", "n_inside", "pct_inside")])
+}
+
+#' Posterior summary vs. a Normal prior, with contraction
+#'
+#' One-row summary of a parameter's posterior relative to its (Normal)
+#' prior: point estimate, 95% credible interval, and contraction
+#' (`1 - posterior_sd / prior_sd`; 0 = no information gain over the
+#' prior, 1 = fully determined by the data). Companion to
+#' [prior_posterior_overlay()] (which plots the same comparison) -- this
+#' returns the numbers for a table instead.
+#'
+#' @param draws Numeric vector of posterior draws.
+#' @param prior_mean,prior_sd Normal prior hyperparameters, on the same
+#'   scale as `draws`.
+#' @param label Row label (e.g. the parameter name).
+#' @return A one-row data.frame: `param`, `post_mean`, `ci_lo`, `ci_hi`,
+#'   `prior_mean`, `prior_sd`, `contraction`.
+#' @importFrom stats quantile sd
+#' @export
+prior_posterior_contraction <- function(draws, prior_mean, prior_sd, label = "") {
+  ci <- stats::quantile(draws, c(0.025, 0.975))
+  data.frame(param = label, post_mean = mean(draws), ci_lo = ci[1], ci_hi = ci[2],
+            prior_mean = prior_mean, prior_sd = prior_sd,
+            contraction = 1 - stats::sd(draws) / prior_sd, row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' Percent change from baseline, observed or simulated
+#'
+#' @param y Numeric vector (or matrix, draws x observations) of
+#'   values.
+#' @param baseline Numeric vector, the matching per-observation baseline
+#'   (e.g. that subject's `UPCR0`), same length as `ncol(y)`/`length(y)`.
+#' @return `100 * (y - baseline) / baseline`, same shape as `y`.
+#' @export
+pct_change_from_baseline <- function(y, baseline) {
+  if (is.matrix(y)) {
+    sweep(sweep(y, 2, baseline, "-"), 2, baseline, "/") * 100
+  } else {
+    100 * (y - baseline) / baseline
+  }
+}
+
+#' Responder-rate posterior predictive check
+#'
+#' Fraction of observations at or below (or above) a response threshold,
+#' observed vs. posterior-predictive, optionally by group.
+#'
+#' @param y_obs Numeric vector of observed values.
+#' @param yrep Numeric matrix of replicate draws, `n_draws` x
+#'   `length(y_obs)`.
+#' @param threshold Response threshold.
+#' @param direction `"below"` (response = `y <= threshold`, the default)
+#'   or `"above"`.
+#' @param group Optional grouping vector.
+#' @return A data.frame: `group` ("overall" plus one row per group
+#'   level), `observed_rate`, `ppc_rate_median`, `ppc_rate_lo`,
+#'   `ppc_rate_hi` (90% interval of the posterior-predictive rate).
+#' @importFrom stats quantile
+#' @export
+responder_rate_ppc <- function(y_obs, yrep, threshold, direction = c("below", "above"), group = NULL) {
+  direction <- match.arg(direction)
+  resp_obs <- if (direction == "below") y_obs <= threshold else y_obs >= threshold
+  resp_rep <- if (direction == "below") yrep <= threshold else yrep >= threshold
+  if (is.null(group)) group <- rep("overall", length(y_obs))
+  do.call(rbind, lapply(split(seq_along(y_obs), group), function(ix) {
+    rates <- rowMeans(resp_rep[, ix, drop = FALSE])
+    data.frame(group = group[ix[1]], observed_rate = 100 * mean(resp_obs[ix]),
+              ppc_rate_median = 100 * stats::median(rates),
+              ppc_rate_lo = 100 * stats::quantile(rates, 0.05),
+              ppc_rate_hi = 100 * stats::quantile(rates, 0.95), stringsAsFactors = FALSE)
+  }))
+}
+
+#' Paginate subject IDs for faceted plotting, annotated by group
+#'
+#' As [paginate_ids()], but subjects are paginated WITHIN each group
+#' (e.g. arm) separately, so no page mixes groups -- convenient for
+#' "individual fits, paginated, stratified by arm."
+#'
+#' @param ids Vector of subject identifiers.
+#' @param group Grouping vector, same length as `ids` (one value per
+#'   `ids` element; if `ids` has duplicates -- e.g. one row per
+#'   observation -- the first group value for each unique id is used).
+#' @param per_page Subjects per page (default 9).
+#' @return A data.frame: `page` (unique across the whole return value),
+#'   `group`, `page_in_group`, `id`.
+#' @export
+paginate_ids_by_group <- function(ids, group, per_page = 9) {
+  tab <- data.frame(id = ids, group = group, stringsAsFactors = FALSE)
+  tab <- tab[!duplicated(tab$id), ]
+  out <- do.call(rbind, lapply(split(tab, tab$group), function(g) {
+    pages <- paginate_ids(g$id, per_page = per_page)
+    do.call(rbind, lapply(seq_along(pages), function(p) {
+      data.frame(group = g$group[1], page_in_group = p, id = pages[[p]], stringsAsFactors = FALSE)
+    }))
+  }))
+  out$page <- match(paste(out$group, out$page_in_group), unique(paste(out$group, out$page_in_group)))
+  out
 }

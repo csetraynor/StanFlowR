@@ -15,17 +15,21 @@ getSimsTable <- function(x, ...) {
   df
 }
 
-#' Summary method for mcmc.list
+#' StanFlowR summary for mcmc.list objects
 #'
 #' Custom summary for mcmc.list objects producing mean, SD, quantiles,
-#' and time-series SE.
+#' and time-series SE. Not registered as an S3 \code{summary()} method --
+#' that would overwrite \code{coda}'s own \code{summary.mcmc.list}, which
+#' every \code{coda} user (including other parts of this package) expects
+#' to be a \code{summary.mcmc} object with coda's own layout. Call this
+#' directly instead of \code{summary()} when this layout is wanted.
 #'
 #' @param object An mcmc.list object.
 #' @param quantiles Numeric vector of quantiles to compute.
 #' @param ... Additional arguments (currently ignored).
 #' @return An object of class \code{summary.mcmc}.
 #' @export
-summary.mcmc.list <- function(object, quantiles = c(0.025, 0.25, 0.5, 0.75, 0.975), ...) {
+sfr_summary <- function(object, quantiles = c(0.025, 0.25, 0.5, 0.75, 0.975), ...) {
   x <- coda::mcmc.list(object)
   statnames <- c("Mean", "SD", "Naive SE", "Time-series SE")
   varstats <- matrix(nrow = coda::nvar(x), ncol = length(statnames),

@@ -4,7 +4,7 @@
 \alias{read_post}
 \title{Read CmdStan posterior output}
 \usage{
-read_post(mod, tag, chains = NULL, modelDir = "Models")
+read_post(mod, tag, chains = NULL, modelDir = "Models", include_warmup = FALSE)
 }
 \arguments{
 \item{mod}{Model name.}
@@ -14,9 +14,20 @@ read_post(mod, tag, chains = NULL, modelDir = "Models")
 \item{chains}{Optional integer vector specifying which chains to read.}
 
 \item{modelDir}{Model directory (default \code{"Models"}).}
+
+\item{include_warmup}{Logical (default \code{FALSE}). CmdStan CSVs written
+with \code{save_warmup=1} (see \code{run_cmdstan(save_warmup = TRUE)})
+have the warmup draws as the first \code{num_warmup} data rows, with no
+other marker -- by default these are dropped so they can never reach a
+posterior summary. Set \code{TRUE} to keep them; the returned
+data.frame then has an \code{is_warmup} logical column so warmup and
+posterior draws cannot be confused. Files written with
+\code{save_warmup=0} (the CmdStan default) are unaffected either way --
+there are no warmup rows to drop.}
 }
 \value{
-A data.frame with a \code{Chain} column identifying each chain.
+A data.frame with a \code{Chain} column identifying each chain
+(and, if \code{include_warmup = TRUE}, an \code{is_warmup} column).
 }
 \description{
 Reads CmdStan CSV output files for a model, combines chains into a single data.frame.

@@ -54,7 +54,10 @@ run_mp_cmdstan(
 
 \item{seed}{Random seed.}
 
-\item{...}{Currently ignored.}
+\item{...}{Not used. Any named argument here is an error: earlier versions
+silently ignored unrecognised arguments (e.g. a leftover \code{ncores=}),
+which meant typos or stale arguments (such as the deprecated
+\code{mpi_run_cmdstan()}'s \code{ncores}) had no effect and no warning.}
 }
 \value{
 Invisibly returns 0.

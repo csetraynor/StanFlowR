@@ -10,7 +10,10 @@ generate_nextflow(
   memory,
   time_limit,
   label,
-  ncores,
+  ncores = 1L,
+  mpi = FALSE,
+  mpi_nprocs = 1L,
+  save_warmup = FALSE,
   module_load,
   n_chains,
   methods,
@@ -40,7 +43,32 @@ generate_nextflow(
 
 \item{label}{Character. Nextflow process label.}
 
-\item{ncores}{Integer. Number of tasks passed to \code{--ntasks}.}
+\item{ncores}{Integer. Number of tasks passed to \code{--ntasks} when
+\code{mpi = FALSE} (serial run; unchanged behaviour). Default \code{1L}.
+Deprecated for \code{mpi = TRUE}: has no effect there (superseded by
+\code{mpi_nprocs}) -- if supplied together with \code{mpi = TRUE}, a
+warning is issued suggesting \code{mpi_nprocs} instead. Never written
+into the generated \code{run_cmdstan()} call either way, since
+\code{run_cmdstan()} now errors on unknown arguments (it was always a
+no-op there).}
+
+\item{mpi}{Logical. Generate an MPI-enabled run? Default \code{FALSE}. When
+\code{TRUE}, the generated \code{run_cmdstan()} call gets
+\code{mpi = TRUE, mpi_nprocs = mpi_nprocs}, and \code{clusterOptions}
+requests \code{mpi_nprocs} ranks on a single node (\code{--nodes=1
+--ntasks=<mpi_nprocs> --cpus-per-task=1}) instead of \code{--ntasks=
+<ncores>}. One Nextflow task per chain, as before -- total cores
+requested across the run is \code{n_chains * mpi_nprocs}, noted in the
+generated file's header comment.}
+
+\item{mpi_nprocs}{Integer. MPI ranks per chain when \code{mpi = TRUE}
+(ignored otherwise). Default \code{1L}.}
+
+\item{save_warmup}{Logical. Default \code{FALSE}. When \code{TRUE}, the
+generated \code{run_cmdstan()} call gets \code{save_warmup = TRUE}
+(see \code{run_cmdstan()}'s own docs for what that does and its
+output-size cost). \code{FALSE} (the default) leaves the generated
+file unchanged from before this argument existed.}
 
 \item{module_load}{Character. Colon-separated module string passed to
 the Nextflow \code{module} directive.}
