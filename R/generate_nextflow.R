@@ -24,8 +24,9 @@
 #'   requests \code{mpi_nprocs} ranks on a single node (\code{--nodes=1
 #'   --ntasks=<mpi_nprocs> --cpus-per-task=1}) instead of \code{--ntasks=
 #'   <ncores>}. One Nextflow task per chain, as before -- total cores
-#'   requested across the run is \code{n_chains * mpi_nprocs}, noted in the
-#'   generated file's header comment.
+#'   requested across the run is \code{n_chains * mpi_nprocs} (not noted in
+#'   a header comment in the generated file: Nextflow does not tolerate one
+#'   there).
 #' @param mpi_nprocs Integer. MPI ranks per chain when \code{mpi = TRUE}
 #'   (ignored otherwise). Default \code{1L}.
 #' @param save_warmup Logical. Default \code{FALSE}. When \code{TRUE}, the

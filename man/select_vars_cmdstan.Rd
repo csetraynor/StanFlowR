@@ -18,5 +18,11 @@ A data.frame of selected columns, or \code{NULL} if \code{newfile} is specified.
 }
 \description{
 Reads selected columns from a CmdStan output CSV file using
-\code{data.table::fread} for efficiency.
+\code{data.table::fread} for efficiency. Reads every data row
+(warmup and post-warmup, if both are present) via
+\code{.cmdstan_block_positions()} + \code{fread(skip=, nrows=, select=)}
+-- it never loads the whole file into R and never writes a temp file,
+unlike the comment-stripping approach this replaced. For a
+warmup-aware read that skips the warmup block entirely, use
+\code{read_post()} instead.
 }

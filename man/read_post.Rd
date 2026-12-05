@@ -4,7 +4,14 @@
 \alias{read_post}
 \title{Read CmdStan posterior output}
 \usage{
-read_post(mod, tag, chains = NULL, modelDir = "Models", include_warmup = FALSE)
+read_post(
+  mod,
+  tag,
+  chains = NULL,
+  modelDir = "Models",
+  include_warmup = FALSE,
+  allow_unequal = FALSE
+)
 }
 \arguments{
 \item{mod}{Model name.}
@@ -17,13 +24,18 @@ read_post(mod, tag, chains = NULL, modelDir = "Models", include_warmup = FALSE)
 
 \item{include_warmup}{Logical (default \code{FALSE}). CmdStan CSVs written
 with \code{save_warmup=1} (see \code{run_cmdstan(save_warmup = TRUE)})
-have the warmup draws as the first \code{num_warmup} data rows, with no
-other marker -- by default these are dropped so they can never reach a
-posterior summary. Set \code{TRUE} to keep them; the returned
-data.frame then has an \code{is_warmup} logical column so warmup and
-posterior draws cannot be confused. Files written with
-\code{save_warmup=0} (the CmdStan default) are unaffected either way --
-there are no warmup rows to drop.}
+have the warmup draws as the first data rows, immediately before a
+"# Adaptation terminated" comment block -- by default these are never
+read off disk, so they can never reach a posterior summary. Set
+\code{TRUE} to read and keep them; the returned data.frame then has an
+\code{is_warmup} logical column so warmup and posterior draws cannot
+be confused. Files with no warmup rows (\code{save_warmup=0}, the
+CmdStan default) are unaffected either way.}
+
+\item{allow_unequal}{Logical (default \code{FALSE}). If chains have
+different draw counts after dropping warmup (e.g. a multi-chain run
+still in progress, chains at slightly different iterations), this is
+normally an error. Set \code{TRUE} to get a warning instead.}
 }
 \value{
 A data.frame with a \code{Chain} column identifying each chain

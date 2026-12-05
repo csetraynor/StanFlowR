@@ -440,26 +440,37 @@ runDiagnose <- function(model, data, init, seed, chain = 1, refresh = 100) {
 
 #' Read column names from CmdStan CSV
 #'
-#' Extracts parameter names from a CmdStan output CSV file by parsing
-#' the header line (skipping comment lines).
+#' Extracts parameter names from a CmdStan output CSV file by finding the
+#' header line's position cheaply (via the leading comment-line run; see
+#' \code{.cmdstan_header_line()}) and reading only up to that line --
+#' never the whole file, so this is cheap even on a huge CSV. Only needs
+#' the leading comment-config block, not the "# Adaptation terminated"
+#' marker -- callable on a run still in warmup.
 #'
 #' @param file Path to a CmdStan CSV output file.
 #' @return Character vector of column names.
 #' @export
 colnames_cmdstan <- function(file) {
-  lines <- readLines(file)
-  header_idx <- which(!grepl("^#", lines))[1]
-  if (is.na(header_idx)) {
+  cl <- .cmdstan_comment_lines(file)
+  header_line <- .cmdstan_header_line(cl)
+  lines <- readLines(file, n = header_line)
+  if (length(lines) < header_line) {
     stop("Could not find header line in: ", file, call. = FALSE)
   }
-  unlist(strsplit(lines[header_idx], ","))
+  unlist(strsplit(lines[header_line], ","))
 }
 
 
 #' Select variables from CmdStan CSV
 #'
 #' Reads selected columns from a CmdStan output CSV file using
-#' \code{data.table::fread} for efficiency.
+#' \code{data.table::fread} for efficiency. Reads every data row
+#' (warmup and post-warmup, if both are present) via
+#' \code{.cmdstan_block_positions()} + \code{fread(skip=, nrows=, select=)}
+#' -- it never loads the whole file into R and never writes a temp file,
+#' unlike the comment-stripping approach this replaced. For a
+#' warmup-aware read that skips the warmup block entirely, use
+#' \code{read_post()} instead.
 #'
 #' @param file Path to a CmdStan CSV file.
 #' @param vars Character vector of column names to select.
@@ -468,16 +479,15 @@ colnames_cmdstan <- function(file) {
 #' @importFrom data.table fread
 #' @export
 select_vars_cmdstan <- function(file, vars, newfile = NULL) {
-  all_lines <- readLines(file)
-  data_lines <- all_lines[!grepl("^#", all_lines)]
-  tmp <- tempfile(fileext = ".csv")
-  on.exit(unlink(tmp), add = TRUE)
-  writeLines(data_lines, tmp)
-
-  post <- data.table::fread(tmp, select = vars)
+  post <- .read_cmdstan_block(file, vars, include_warmup = TRUE)$data
+  if (is.null(post)) {
+    post <- as.data.frame(matrix(nrow = 0, ncol = length(vars)))
+    names(post) <- vars
+  }
+  post$is_warmup <- NULL # select_vars_cmdstan() has no warmup/sampling distinction (pre-existing contract)
 
   if (is.null(newfile)) {
-    return(as.data.frame(post))
+    return(post)
   } else {
     data.table::fwrite(post, paste0(newfile, ".csv"))
     invisible(NULL)

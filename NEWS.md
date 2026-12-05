@@ -1,6 +1,112 @@
-# StanFlowR (development version)
+# StanFlowR 0.5.0
 
 ## New features
+
+* `run_cmdstan()` gained `save_warmup = FALSE`. When `TRUE` (only valid for
+  `method = "sample"`; warns and is ignored otherwise), adds
+  `save_warmup=1` so the output CSV also contains the warmup draws ahead
+  of the post-warmup draws -- output file size grows by roughly a factor
+  of `1 + warmup/iter`. Warmup draws (including generated quantities) are
+  for monitoring the sampler only, never valid posterior draws.
+* `generate_nextflow()` gained a matching `save_warmup = FALSE` that writes
+  `save_warmup = TRUE` into the generated `run_cmdstan()` call when set.
+  Default output is unchanged.
+* `read_post()` gained `include_warmup = FALSE`. CmdStan CSVs never flag
+  individual rows as warmup -- with `save_warmup=1`, the first
+  `num_warmup` data rows are warmup draws, with no other marker. By
+  default `read_post()` now parses `save_warmup`/`num_warmup` from each
+  CSV's comment header and drops those rows, so warmup draws can never
+  silently reach a posterior summary. Set `include_warmup = TRUE` to keep
+  them -- the returned data.frame then has an `is_warmup` logical column.
+  If the header can't be parsed, or chains disagree on `save_warmup`/
+  `num_warmup`, or draw counts are inconsistent across chains after
+  dropping warmup, `read_post()` now stops with a clear error instead of
+  guessing. Files written with `save_warmup=0` (the CmdStan default, true
+  of every existing CSV in this project) are completely unaffected --
+  there are no warmup rows to drop, so `read_post()`'s behaviour and
+  output are unchanged for them.
+* Audited every other reader of CmdStan CSVs for the same risk:
+  `colnames_cmdstan()` only reads the header line (no data rows),
+  `select_vars_cmdstan()` is a low-level column-selection primitive with
+  no notion of warmup (unchanged, still used by `read_post()`),
+  `grep_step_size()`/`grep_metric_file()` read adaptation info from the
+  comment header (unaffected by what's in the data rows), and
+  `cmdstan_extract_log_lik()`/`check_complete_post()`/the diagnostics,
+  PPC and VPC helpers all take an already-built `post` data.frame as
+  input, so they inherit `read_post()`'s fix automatically. No other
+  function reads CmdStan sampler-output CSVs directly.
+
+* `generate_nextflow()` gained `mpi = FALSE` / `mpi_nprocs = 1` to generate
+  MPI-enabled Torsten runs, matching `run_cmdstan(mpi, mpi_nprocs)`. With
+  `mpi = TRUE`: `clusterOptions` requests `mpi_nprocs` ranks on one node
+  (`--nodes=1 --ntasks=<mpi_nprocs> --cpus-per-task=1`) instead of
+  `--ntasks=<ncores>`, the generated `run_cmdstan()` call gets
+  `mpi = TRUE, mpi_nprocs = <N>`, and the file header gets a comment noting
+  total cores (`n_chains * mpi_nprocs`). One Nextflow task per chain, as
+  before. With `mpi = FALSE` (default), output is unchanged apart from the
+  `ncores` no-op described below.
+
+## Breaking changes (small, backward compatible)
+
+* `generate_nextflow()` no longer writes `ncores = <N>` into the generated
+  `run_cmdstan()` call -- it was always a no-op there (see 0.3.0) and is now
+  a hard error under the new `run_cmdstan()`. `ncores` still sets
+  `--ntasks` for `clusterOptions` when `mpi = FALSE` (unchanged); supplying
+  it together with `mpi = TRUE` now warns that it's ignored (superseded by
+  `mpi_nprocs`) rather than silently doing nothing.
+
+# StanFlowR 0.3.0
+
+## Breaking changes
+
+* `run_cmdstan()` now raises an error on unknown `...` arguments instead of
+  silently ignoring them. Found while forensically diagnosing mod10/mod11
+  stalling at 48h: every `run10.nf`-`run9.nf` call site passed `ncores = N`
+  expecting it to launch MPI ranks, but `run_cmdstan()` has no `ncores`
+  parameter -- it was swallowed by `...` and had zero effect, so every chain
+  ran fully serial on 1 of the N allocated SLURM tasks. Use
+  `mpi = TRUE, mpi_nprocs = N` instead.
+
+# StanFlowR 0.2.0
+
+## New features
+
+* Migrated the project's `Scripts/stanflowr_candidates.R` helpers into the
+  package: `prior_posterior_contraction()`, `pct_change_from_baseline()`,
+  `responder_rate_ppc()`, `paginate_ids_by_group()` (`R/ppc.R`),
+  `pcvpc_bin_summary()` (`R/vpc.R`), `flag_correlated_pairs()`,
+  `loo_by_group()`, `pit_summary_by_group()`, `emax_curve_summary()`
+  (`R/diagnostics.R`), and `read_subject_map()` / `check_numeric_only()`
+  (`R/subject_map.R`). `arrange_plots()`, `thin_draws()`,
+  `summarise_indexed_draws()`, `pit_values()`, `vpc_bin_summary()`,
+  `pcvpc_correction()`, `paginate_ids()`, `eta_shrinkage()`,
+  `eta_vs_covariate_plot()`, `prior_posterior_overlay()`,
+  `map_draw_to_params()`, and `ppc_coverage_table()` had already been
+  migrated into `R/ppc.R` previously; all are now validated with
+  testthat on R 3.6.3 and the candidates file keeps only a pointer to
+  the package.
+
+## Breaking changes
+
+* `summary.mcmc.list()` was an S3 method that overwrote `coda`'s own
+  `summary.mcmc.list`. Renamed to the plain function `sfr_summary()`
+  (no behaviour change) so loading StanFlowR no longer shadows coda's
+  method.
+
+## Bug fixes
+
+* Package code now explicitly passes `stringsAsFactors = FALSE` to every
+  `data.frame()` call. R (< 4.0)'s default of `stringsAsFactors = TRUE`
+  silently turned character columns (e.g. `eta`, `group`, `param_1`)
+  into factors, breaking downstream `==`/`expect_equal()` comparisons
+  under R 3.6.3 -- the package's declared minimum R version.
+
+## Internal
+
+* Added `yaml` to `Imports` (used by the metadata read/write helpers
+  above only).
+* Added `Depends: R (>= 3.6.0)` and added `loo`, `utils` to `Imports`
+  (used by the newly migrated diagnostics/subject-map helpers).
 
 * `copy_model_from()`: create a child Stan model from an existing parent
   model, the Stan/Torsten analogue of `bbr::copy_model_from()`. Copies the

@@ -13,6 +13,10 @@ colnames_cmdstan(file)
 Character vector of column names.
 }
 \description{
-Extracts parameter names from a CmdStan output CSV file by parsing
-the header line (skipping comment lines).
+Extracts parameter names from a CmdStan output CSV file by finding the
+header line's position cheaply (via the leading comment-line run; see
+\code{.cmdstan_header_line()}) and reading only up to that line --
+never the whole file, so this is cheap even on a huge CSV. Only needs
+the leading comment-config block, not the "# Adaptation terminated"
+marker -- callable on a run still in warmup.
 }

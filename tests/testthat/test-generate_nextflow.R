@@ -35,7 +35,8 @@ test_that("mpi = TRUE writes mpi/mpi_nprocs into run_cmdstan(), ranks-per-node c
   expect_true(any(grepl("mpi\\s*=\\s*TRUE", lines)))
   expect_true(any(grepl("mpi_nprocs\\s*=\\s*16", lines)))
   expect_false(any(grepl("^\\s*ncores", lines)))
-  expect_true(any(grepl("3 chain\\(s\\) x 16 rank\\(s\\)/chain = 48 cores total", lines)))
+  # No header comment (removed: not tolerated by the Nextflow version in
+  # use -- see R/generate_nextflow.R's "Removed Header" note).
 })
 
 test_that("supplying ncores together with mpi = TRUE warns that ncores is ignored", {
