@@ -272,11 +272,18 @@
 #'   different draw counts after dropping warmup (e.g. a multi-chain run
 #'   still in progress, chains at slightly different iterations), this is
 #'   normally an error. Set \code{TRUE} to get a warning instead.
+#' @param vars Character vector of column names to read, or \code{NULL}
+#'   (default) to read every column. For a model with thousands of
+#'   columns (e.g. one generated quantity per observation), restricting
+#'   \code{vars} to what a given plot/table actually needs skips the
+#'   unused columns at the \code{fread()} level rather than reading
+#'   everything and subsetting in R afterward. Unknown names error out
+#'   immediately (same as asking for a column that doesn't exist).
 #' @return A data.frame with a \code{Chain} column identifying each chain
 #'   (and, if \code{include_warmup = TRUE}, an \code{is_warmup} column).
 #' @export
 read_post <- function(mod, tag, chains = NULL, modelDir = "Models",
-                      include_warmup = FALSE, allow_unequal = FALSE) {
+                      include_warmup = FALSE, allow_unequal = FALSE, vars = NULL) {
   model_dir <- get_model_file(mod, modelDir)
   all_files <- list.files(model_dir, pattern = paste0("_", tag, "_"),
                           include.dirs = FALSE, recursive = TRUE, full.names = FALSE)
@@ -287,6 +294,13 @@ read_post <- function(mod, tag, chains = NULL, modelDir = "Models",
 
   full_paths <- file.path(model_dir, csv_files)
   pars <- colnames_cmdstan(full_paths[1])
+  if (!is.null(vars)) {
+    missing_vars <- setdiff(vars, pars)
+    if (length(missing_vars) > 0L) {
+      stop("Column(s) not found in CmdStan CSV: ", paste(missing_vars, collapse = ", "), call. = FALSE)
+    }
+    pars <- vars
+  }
 
   if (!is.null(chains)) {
     full_paths <- full_paths[chains]

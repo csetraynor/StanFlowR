@@ -56,8 +56,8 @@ no-op there).}
 \code{TRUE}, the generated \code{run_cmdstan()} call gets
 \code{mpi = TRUE, mpi_nprocs = mpi_nprocs}, and \code{clusterOptions}
 requests \code{mpi_nprocs} ranks on a single node (\code{--nodes=1
-  --ntasks=<mpi_nprocs> --cpus-per-task=1}) instead of \code{--ntasks=
-  <ncores>}. One Nextflow task per chain, as before -- total cores
+--ntasks=<mpi_nprocs> --cpus-per-task=1}) instead of \code{--ntasks=
+<ncores>}. One Nextflow task per chain, as before -- total cores
 requested across the run is \code{n_chains * mpi_nprocs} (not noted in
 a header comment in the generated file: Nextflow does not tolerate one
 there).}

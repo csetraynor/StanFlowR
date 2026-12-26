@@ -10,7 +10,8 @@ read_post(
   chains = NULL,
   modelDir = "Models",
   include_warmup = FALSE,
-  allow_unequal = FALSE
+  allow_unequal = FALSE,
+  vars = NULL
 )
 }
 \arguments{
@@ -36,6 +37,14 @@ CmdStan default) are unaffected either way.}
 different draw counts after dropping warmup (e.g. a multi-chain run
 still in progress, chains at slightly different iterations), this is
 normally an error. Set \code{TRUE} to get a warning instead.}
+
+\item{vars}{Character vector of column names to read, or \code{NULL}
+(default) to read every column. For a model with thousands of
+columns (e.g. one generated quantity per observation), restricting
+\code{vars} to what a given plot/table actually needs skips the
+unused columns at the \code{fread()} level rather than reading
+everything and subsetting in R afterward. Unknown names error out
+immediately (same as asking for a column that doesn't exist).}
 }
 \value{
 A data.frame with a \code{Chain} column identifying each chain

@@ -144,6 +144,18 @@ test_that("select_vars_cmdstan reads warmup and sampling rows combined (pre-exis
   expect_null(post$is_warmup)
 })
 
+test_that("read_post(vars = ...) selects columns, errors on an unknown name", {
+  root <- tempfile("readpost_"); dir.create(root)
+  old_wd <- setwd(root); on.exit(setwd(old_wd), add = TRUE)
+  .setup_fake_run(root, num_warmup = 10, num_samples = 20)
+
+  post <- read_post("fakemod", "t1", vars = "mu")
+  expect_equal(names(post), c("mu", "Chain"))
+  expect_equal(nrow(post), 40)
+
+  expect_error(read_post("fakemod", "t1", vars = "nope"), "not found")
+})
+
 test_that("colnames_cmdstan works on a chain still in warmup (no 'Adaptation terminated' yet)", {
   root <- tempfile("readpost_"); dir.create(root)
   old_wd <- setwd(root); on.exit(setwd(old_wd), add = TRUE)
