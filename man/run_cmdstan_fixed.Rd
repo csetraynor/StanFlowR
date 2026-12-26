@@ -7,7 +7,7 @@
 run_cmdstan_fixed(
   modelName,
   chain = 1,
-  modelDir = "Models",
+  modelDir = NULL,
   data = NULL,
   init = NULL,
   init_dir = FALSE,
@@ -27,7 +27,8 @@ run_cmdstan_fixed(
 
 \item{chain}{Chain ID.}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory, relative to the working directory or
+absolute. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.}
 
 \item{data}{Path to the data file.}
 

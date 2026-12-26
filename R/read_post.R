@@ -258,7 +258,8 @@
 #' @param mod Model name.
 #' @param tag Run tag used in output file naming.
 #' @param chains Optional integer vector specifying which chains to read.
-#' @param modelDir Model directory (default \code{"Models"}).
+#' @param modelDir Models directory. If \code{NULL} (default), see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @param include_warmup Logical (default \code{FALSE}). CmdStan CSVs written
 #'   with \code{save_warmup=1} (see \code{run_cmdstan(save_warmup = TRUE)})
 #'   have the warmup draws as the first data rows, immediately before a
@@ -282,7 +283,7 @@
 #' @return A data.frame with a \code{Chain} column identifying each chain
 #'   (and, if \code{include_warmup = TRUE}, an \code{is_warmup} column).
 #' @export
-read_post <- function(mod, tag, chains = NULL, modelDir = "Models",
+read_post <- function(mod, tag, chains = NULL, modelDir = NULL,
                       include_warmup = FALSE, allow_unequal = FALSE, vars = NULL) {
   model_dir <- get_model_file(mod, modelDir)
   all_files <- list.files(model_dir, pattern = paste0("_", tag, "_"),

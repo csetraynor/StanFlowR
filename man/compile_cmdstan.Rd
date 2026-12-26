@@ -4,7 +4,13 @@
 \alias{compile_cmdstan}
 \title{Compile a Stan model via CmdStan make}
 \usage{
-compile_cmdstan(model, dir = NULL, modeldir, compiler_flags = NULL)
+compile_cmdstan(
+  model,
+  dir = NULL,
+  modelDir = NULL,
+  compiler_flags = NULL,
+  modeldir = NULL
+)
 }
 \arguments{
 \item{model}{Model name (without .stan extension).}
@@ -12,10 +18,15 @@ compile_cmdstan(model, dir = NULL, modeldir, compiler_flags = NULL)
 \item{dir}{Path to CmdStan installation. If \code{NULL}, resolved via
 \code{getOption("StanFlowR.cmdstan_path")} or \code{Sys.getenv("CMDSTAN_PATH")}.}
 
-\item{modeldir}{Full path to the model executable (without extension).
-Defaults to \code{Models/<model>/model/<model>}.}
+\item{modelDir}{Models directory, relative to the working directory or
+absolute. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.
+The model is compiled at \code{<modelDir>/<model>/model/<model>/<model>}.}
 
 \item{compiler_flags}{Optional compiler flags (e.g., \code{"--use-opencl"}).}
+
+\item{modeldir}{Deprecated; use \code{modelDir}. If given, it is used
+(with a warning once per session). Giving both with different values
+is an error.}
 }
 \description{
 Compile a Stan model via CmdStan make

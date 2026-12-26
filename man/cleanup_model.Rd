@@ -9,7 +9,10 @@ cleanup_model(modelName, modelDir)
 \arguments{
 \item{modelName}{Name of the model.}
 
-\item{modelDir}{Path to directory containing the model binary.}
+\item{modelDir}{Path to the directory containing the model binary
+(not the models directory). Defaults to
+\code{<models directory>/<modelName>/model/<modelName>}; see
+\code{\link{stanflowr_model_dir}()}.}
 }
 \description{
 Removes the compiled model binary and .hpp file.

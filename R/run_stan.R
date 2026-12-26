@@ -102,7 +102,8 @@
 #'
 #' @param chain Chain ID.
 #' @param modelName Name of the model.
-#' @param modelDir Model directory (default \code{"Models"}).
+#' @param modelDir Models directory, relative to the working directory or
+#'   absolute. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.
 #' @param data Path to the data file.
 #' @param init A function that returns a named list of initial values, or \code{NULL}.
 #' @param init_dir Logical; if \code{TRUE}, use pre-existing init files.
@@ -144,7 +145,7 @@
 #' @return Invisibly returns 0.
 #' @export
 run_cmdstan <- function(chain, modelName,
-                        modelDir = "Models",
+                        modelDir = NULL,
                         data = NULL,
                         init = NULL, init_dir = FALSE,
                         iter = 1000, warmup = 1000, thin = 1,
@@ -177,7 +178,7 @@ run_cmdstan <- function(chain, modelName,
   }
 
   prep <- .prepare_run(chain, modelName, init, init_dir, data, tag, seed,
-                       init_format = init_format)
+                       init_format = init_format, modelDir = modelDir)
 
   output_prefix <- if (!is.null(tag)) {
     paste0(prep$model, "_", tag, "_")
@@ -290,17 +291,6 @@ grep_metric_file <- function(file) {
 }
 
 
-#' Create initial value directory
-#' @noRd
-create_init_dir <- function(modelName, modelDir = "Models", label) {
-  modelDir <- file.path(getwd(), modelDir, modelName, "model")
-  tempDir <- file.path(modelDir, modelName, paste0("temp", label))
-  if (!dir.exists(tempDir)) {
-    dir.create(tempDir, recursive = TRUE)
-  }
-}
-
-
 #' Generate and write initial values
 #'
 #' Generates initial values by calling the provided function and writes them
@@ -309,25 +299,25 @@ create_init_dir <- function(modelName, modelDir = "Models", label) {
 #' @param init A function that returns a named list of initial values.
 #' @param chain Chain ID (integer or integer vector).
 #' @param modelName Name of the model.
-#' @param modelDir Model directory (default \code{"Models"}).
+#' @param modelDir Models directory. If \code{NULL} (default), see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @param seed Random seed.
 #' @param label Run label/tag.
 #' @param force Logical; force overwriting existing inits.
 #' @param format Output format: \code{"json"} (default) or \code{"rdump"}.
 #' @return Invisibly returns 0.
 #' @export
-write_inits <- function(init, chain, modelName, modelDir = "Models",
+write_inits <- function(init, chain, modelName, modelDir = NULL,
                         seed = sample.int(.Machine$integer.max, 1),
                         label = NULL, force = TRUE,
                         format = c("json", "rdump")) {
   format <- match.arg(format)
-  tempDir <- file.path(getwd(), modelDir, modelName, "model", modelName,
+  modelDir <- .resolve_model_dir(modelDir)
+  tempDir <- file.path(modelDir, modelName, "model", modelName,
                        paste0("temp", label))
 
   if (!dir.exists(tempDir) || force) {
-    create_init_dir(modelName, modelDir, label)
-    modelDir_full <- file.path(getwd(), modelDir, modelName, "model")
-    tempDir <- file.path(modelDir_full, modelName, paste0("temp", label))
+    dir.create(tempDir, recursive = TRUE, showWarnings = FALSE)
 
     if (!is.numeric(chain)) stop("Chain must be numeric", call. = FALSE)
 
@@ -353,11 +343,13 @@ write_inits <- function(init, chain, modelName, modelDir = "Models",
 #'
 #' @param model Model name.
 #' @param modelfile Path to CSV file (default: warmup chain 1 output).
+#' @param modelDir Models directory, used when \code{modelfile} is
+#'   \code{NULL}. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.
 #' @return Numeric step size.
 #' @export
-get_step_size <- function(model, modelfile = NULL) {
+get_step_size <- function(model, modelfile = NULL, modelDir = NULL) {
   if (is.null(modelfile)) {
-    modelfile <- file.path("Models", model, "model", model,
+    modelfile <- file.path(.resolve_model_dir(modelDir, absolute = FALSE), model, "model", model,
                            paste0(model, "_warmup_1.csv"))
   }
   grep_step_size(modelfile)
@@ -371,14 +363,17 @@ get_step_size <- function(model, modelfile = NULL) {
 #'
 #' @param model Model name.
 #' @param modelfile Path to warmup CSV (default: warmup chain 1 output).
+#' @param modelDir Models directory. If \code{NULL} (default), see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @return Invisibly returns 0.
 #' @export
-write_metric_file <- function(model, modelfile = NULL) {
-  metric_file <- file.path("Models", model, "data",
+write_metric_file <- function(model, modelfile = NULL, modelDir = NULL) {
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE)
+  metric_file <- file.path(modelDir, model, "data",
                            paste0("metric_", model, ".json"))
 
   if (is.null(modelfile)) {
-    modelfile <- file.path("Models", model, "model", model,
+    modelfile <- file.path(modelDir, model, "model", model,
                            paste0(model, "_warmup_1.csv"))
   }
   metric_data <- list(inv_metric = grep_metric_file(modelfile))
@@ -397,7 +392,7 @@ write_metric_file <- function(model, modelfile = NULL) {
 #' @return Invisibly returns 0.
 #' @export
 run_cmdstan_fixed <- function(modelName, chain = 1,
-                              modelDir = "Models",
+                              modelDir = NULL,
                               data = NULL,
                               init = NULL, init_dir = FALSE,
                               iter = 1000, warmup = 1000, thin = 1,
@@ -500,11 +495,14 @@ select_vars_cmdstan <- function(file, vars, newfile = NULL) {
 #' Removes the compiled model binary and .hpp file.
 #'
 #' @param modelName Name of the model.
-#' @param modelDir Path to directory containing the model binary.
+#' @param modelDir Path to the directory containing the model binary
+#'   (not the models directory). Defaults to
+#'   \code{<models directory>/<modelName>/model/<modelName>}; see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @export
 cleanup_model <- function(modelName, modelDir) {
   if (missing(modelDir)) {
-    modelDir <- file.path("Models", modelName, "model", modelName)
+    modelDir <- file.path(.resolve_model_dir(absolute = FALSE), modelName, "model", modelName)
   }
   bin_file <- file.path(modelDir, modelName)
   hpp_file <- paste0(bin_file, ".hpp")
@@ -520,11 +518,14 @@ cleanup_model <- function(modelName, modelDir) {
 #' Removes all CSV output files from a model directory.
 #'
 #' @param modelName Name of the model.
-#' @param modelDir Path to directory containing the CSV files.
+#' @param modelDir Path to the directory containing the CSV files (not the
+#'   models directory). Defaults to
+#'   \code{<models directory>/<modelName>/model/<modelName>}; see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @export
 clear_csv_model <- function(modelName, modelDir) {
   if (missing(modelDir)) {
-    modelDir <- file.path("Models", modelName, "model", modelName)
+    modelDir <- file.path(.resolve_model_dir(absolute = FALSE), modelName, "model", modelName)
   }
   csv_files <- list.files(modelDir, pattern = "\\.csv$", full.names = TRUE)
   if (length(csv_files) > 0) {
@@ -544,7 +545,7 @@ clear_csv_model <- function(modelName, modelDir) {
 #' @return Invisibly returns 0.
 #' @export
 run_gpu_cmdstan <- function(chain, modelName,
-                            modelDir = "Models",
+                            modelDir = NULL,
                             data = NULL,
                             init = NULL, init_dir = FALSE,
                             iter = 1000, warmup = 1000, thin = 1,
@@ -576,7 +577,7 @@ run_gpu_cmdstan <- function(chain, modelName,
 #' @export
 run_mp_cmdstan <- function(n_threads = 1,
                            chain, modelName,
-                           modelDir = "Models",
+                           modelDir = NULL,
                            data = NULL,
                            init = NULL, init_dir = FALSE,
                            iter = 1000, warmup = 1000, thin = 1,
@@ -607,7 +608,7 @@ run_mp_cmdstan <- function(n_threads = 1,
 #' @export
 mpi_run_cmdstan <- function(ncores = 1,
                             chain, modelName,
-                            modelDir = "Models",
+                            modelDir = NULL,
                             data = NULL,
                             init = NULL, init_dir = FALSE,
                             iter = 1000, warmup = 1000, thin = 1,

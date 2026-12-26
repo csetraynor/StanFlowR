@@ -4,19 +4,15 @@
 \alias{read_subject_map}
 \title{Read a model's subject-index sidecar map}
 \usage{
-read_subject_map(
-  mod,
-  which = "full",
-  dataDir = file.path("Models", mod, "data")
-)
+read_subject_map(mod, which = "full", dataDir = NULL)
 }
 \arguments{
 \item{mod}{Model name (e.g. \code{"mod10"}).}
 
 \item{which}{Which data variant's map to read (default \code{"full"}).}
 
-\item{dataDir}{Directory the map lives in (default
-\code{file.path("Models", mod, "data")}).}
+\item{dataDir}{Directory the map lives in. If \code{NULL} (default),
+\verb{<models directory>/<mod>/data}; see \code{\link[=stanflowr_model_dir]{stanflowr_model_dir()}}.}
 }
 \value{
 A data.frame with (at least) \code{stan_idx}, \code{group},

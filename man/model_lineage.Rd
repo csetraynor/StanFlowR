@@ -4,12 +4,12 @@
 \alias{model_lineage}
 \title{Trace a model's lineage back to its root}
 \usage{
-model_lineage(mod, modelDir = "Models")
+model_lineage(mod, modelDir = NULL)
 }
 \arguments{
 \item{mod}{Model name to start from.}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see \code{\link[=stanflowr_model_dir]{stanflowr_model_dir()}}.}
 }
 \value{
 Character vector, root model first, \code{mod} last.

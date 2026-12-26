@@ -8,7 +8,7 @@ read_post(
   mod,
   tag,
   chains = NULL,
-  modelDir = "Models",
+  modelDir = NULL,
   include_warmup = FALSE,
   allow_unequal = FALSE,
   vars = NULL
@@ -21,7 +21,8 @@ read_post(
 
 \item{chains}{Optional integer vector specifying which chains to read.}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see
+\code{\link{stanflowr_model_dir}()}.}
 
 \item{include_warmup}{Logical (default \code{FALSE}). CmdStan CSVs written
 with \code{save_warmup=1} (see \code{run_cmdstan(save_warmup = TRUE)})

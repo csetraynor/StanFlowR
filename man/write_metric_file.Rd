@@ -4,12 +4,15 @@
 \alias{write_metric_file}
 \title{Write metric file for CmdStan}
 \usage{
-write_metric_file(model, modelfile = NULL)
+write_metric_file(model, modelfile = NULL, modelDir = NULL)
 }
 \arguments{
 \item{model}{Model name.}
 
 \item{modelfile}{Path to warmup CSV (default: warmup chain 1 output).}
+
+\item{modelDir}{Models directory. If \code{NULL} (default), see
+\code{\link{stanflowr_model_dir}()}.}
 }
 \value{
 Invisibly returns 0.

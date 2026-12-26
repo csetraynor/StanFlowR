@@ -7,7 +7,7 @@
 copy_model_from(
   parent,
   child,
-  modelDir = "Models",
+  modelDir = NULL,
   description = NULL,
   copy_data = TRUE,
   copy_inits = FALSE,
@@ -18,19 +18,19 @@ copy_model_from(
 }
 \arguments{
 \item{parent}{Name of the parent model (must already exist at
-\verb{Models/<parent>/model/<parent>.stan}).}
+\verb{<modelDir>/<parent>/model/<parent>.stan}).}
 
 \item{child}{Name of the new child model. Must be a legal Stan model
 name (checked via \code{\link[=is_legal_stan_vname]{is_legal_stan_vname()}}) and must differ from
 \code{parent}.}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see \code{\link[=stanflowr_model_dir]{stanflowr_model_dir()}}.}
 
 \item{description}{Optional one-line description of the child model,
 written into both the header comment and the metadata file.}
 
 \item{copy_data}{Logical; copy the parent's data files (default
-\code{TRUE})? Files in \verb{Models/<parent>/data/} are copied unless their
+\code{TRUE})? Files in \verb{<modelDir>/<parent>/data/} are copied unless their
 name matches \code{"init"} (case-insensitive) -- those are controlled by
 \code{copy_inits} instead. Filenames starting with the parent's name are
 renamed to start with the child's name.}
@@ -38,8 +38,8 @@ renamed to start with the child's name.}
 \item{copy_inits}{Logical; copy the parent's init-related files
 (default \code{FALSE}, since a child's parameter block usually differs
 from its parent's, so inits usually need rewriting rather than
-copying). When \code{TRUE}, copies any file in \verb{Models/<parent>/data/}
-whose name matches \code{"init"}, and \verb{Models/<parent>/model/make_init.R}
+copying). When \code{TRUE}, copies any file in \verb{<modelDir>/<parent>/data/}
+whose name matches \code{"init"}, and \verb{<modelDir>/<parent>/model/make_init.R}
 if it exists, both renamed/copied to the child.}
 
 \item{based_on}{Optional character vector naming other models this
@@ -62,7 +62,7 @@ StanFlowR layout (see \code{\link[=cmdstan_mkdir]{cmdstan_mkdir()}}), prepends a
 identifying the child and its parent, and records the relationship in
 a metadata YAML file. Optionally copies the parent's data and/or init
 files, renamed to the child's name. Never touches fit output (CSVs,
-fit objects live under \verb{Models/<mod>/model/<mod>/} and are not part of
+fit objects live under \verb{<modelDir>/<mod>/model/<mod>/} and are not part of
 what this function reads or writes).
 }
 \examples{

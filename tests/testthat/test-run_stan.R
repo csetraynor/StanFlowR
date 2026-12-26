@@ -34,7 +34,8 @@ test_that("run_cmdstan warns and ignores save_warmup for a non-sample method", {
   # executed via system() -- this test is only about the warning.
   testthat::local_mocked_bindings(.run_system = function(...) invisible(0))
   expect_warning(
-    run_cmdstan(chain = 1, modelName = "mod_doesnt_matter", method = "variational", save_warmup = TRUE),
+    run_cmdstan(chain = 1, modelName = "mod_doesnt_matter", method = "variational", save_warmup = TRUE,
+                modelDir = tempdir()),
     "save_warmup.*ignored", ignore.case = TRUE
   )
 })

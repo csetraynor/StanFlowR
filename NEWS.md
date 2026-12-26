@@ -1,3 +1,54 @@
+# StanFlowR 0.6.0
+
+## New features
+
+* The models directory can now be set, so a project can use `models/` (or
+  any other name) instead of `Models/`. Every function that builds a path
+  under it resolves the directory in this order:
+  1. the `modelDir` argument;
+  2. `options(stanflowr.modelDir = ...)`, which can go in a project's
+     `.Rprofile`;
+  3. `models/` or `Models/`, if exactly one exists in the working
+     directory (an error if both exist);
+  4. `Models/`.
+
+  `modelDir` may be relative to the working directory or absolute. If the
+  resolved directory doesn't exist, the error names the directory, where
+  the value came from and the working directory.
+* New `stanflowr_model_dir()`: `stanflowr_model_dir("models")` sets the
+  option; `stanflowr_model_dir()` returns the directory in use.
+* New `modelDir = NULL` argument on `write_data()`, `get_step_size()`,
+  `write_metric_file()`, `edit_model()` and `generate_nextflow()`, added
+  last so positional calls keep working. Every existing `modelDir = "Models"`
+  default is now `modelDir = NULL`. `read_subject_map()`'s `dataDir` now
+  defaults to `NULL`, meaning `<modelDir>/<mod>/data`.
+* `generate_nextflow()` writes `modelDir = "<dir>"` into the generated
+  `run_cmdstan()` call when the directory isn't `Models`. For a `Models`
+  project the generated file is unchanged.
+
+## Deprecated
+
+* `compile_cmdstan(modeldir = )` is deprecated in favour of `modelDir`. It
+  still works, with a warning once per session. Passing both with
+  different values is an error. Positional calls are unaffected:
+  `modelDir` takes `modeldir`'s old place.
+
+## Bug fixes
+
+* `run_cmdstan()` (and the deprecated `run_*cmdstan()` wrappers) ignored
+  `modelDir` and always used `Models/`. They now use it.
+* `compile_cmdstan()` documented `modeldir` as the path to the executable,
+  but the code used it as the models directory. The new `modelDir` is
+  documented as the models directory. An absolute path now works; before,
+  it was appended to the working directory.
+
+## Behaviour changes
+
+* With the defaults, a project that has a `Models/` directory gets the same
+  commands, paths and Nextflow files as before. A function that needs the
+  models directory now stops early, with a clear error, when it can't find
+  it. Before, it built a path to a directory that didn't exist.
+
 # StanFlowR 0.5.0
 
 ## New features

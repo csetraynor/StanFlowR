@@ -4,13 +4,13 @@
 \alias{model_tree}
 \title{Table of all models and their lineage metadata}
 \usage{
-model_tree(modelDir = "Models")
+model_tree(modelDir = NULL)
 }
 \arguments{
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see \code{\link[=stanflowr_model_dir]{stanflowr_model_dir()}}.}
 }
 \value{
-A data.frame with one row per subdirectory of \code{modelDir}:
+A data.frame with one row per subdirectory of the models directory:
 \code{model}, \code{parent}, \code{description}, \code{tags} (comma-joined). Models with
 no metadata file get \code{NA} for \code{parent}/\code{description}/\code{tags}.
 }

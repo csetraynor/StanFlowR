@@ -29,7 +29,8 @@ generate_nextflow(
   process_name = "mH",
   executor = "slurm",
   overwrite = FALSE,
-  additional_cluster_options = NULL
+  additional_cluster_options = NULL,
+  modelDir = NULL
 )
 }
 \arguments{
@@ -108,6 +109,15 @@ Default \code{FALSE}.}
 
 \item{additional_cluster_options}{Character or \code{NULL}. Extra options
 appended to the \code{clusterOptions} directive. Default \code{NULL}.}
+
+\item{modelDir}{Models directory the job should use. If \code{NULL}
+(default), resolved as in \code{\link{stanflowr_model_dir}()}, but the
+directory need not exist when the file is generated. Unless the result
+is \code{"Models"}, it is written into the generated
+\code{run_cmdstan()} call as \code{modelDir = "<value>"}.
+Relative paths are resolved against \code{launchDir} at run time.
+\code{initfile} and \code{data_file} are written as given: point them
+at the same directory.}
 }
 \value{
 Invisibly, the path \code{outfile}.

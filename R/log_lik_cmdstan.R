@@ -49,13 +49,15 @@ check_complete_post <- function(post, ndraws) {
 #'
 #' @param mod_name Model name.
 #' @param label_tag Tag used in file naming.
-#' @param modelDir Path to model directory.
+#' @param modelDir Path to the model's \code{model/} folder (not the models
+#'   directory). Defaults to \code{<models directory>/<mod_name>/model}; see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @param ndraws Optional expected draw count for safety check.
 #' @return Invisibly returns \code{NULL}.
 #' @export
 clear_csv_tag <- function(mod_name, label_tag, modelDir, ndraws = NULL) {
   if (missing(modelDir)) {
-    modelDir <- file.path("Models", mod_name, "model")
+    modelDir <- file.path(.resolve_model_dir(absolute = FALSE), mod_name, "model")
   }
   foo <- list.files(path = file.path(modelDir, mod_name),
                     pattern = "*.csv", full.names = TRUE)

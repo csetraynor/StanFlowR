@@ -56,6 +56,14 @@
 #'   Default \code{FALSE}.
 #' @param additional_cluster_options Character or \code{NULL}. Extra options
 #'   appended to the \code{clusterOptions} directive. Default \code{NULL}.
+#' @param modelDir Models directory the job should use. If \code{NULL}
+#'   (default), resolved as in \code{\link{stanflowr_model_dir}()}, but the
+#'   directory need not exist when the file is generated. Unless the result
+#'   is \code{"Models"}, it is written into the generated
+#'   \code{run_cmdstan()} call as \code{modelDir = "<value>"}.
+#'   Relative paths are resolved against \code{launchDir} at run time.
+#'   \code{initfile} and \code{data_file} are written as given: point them
+#'   at the same directory.
 #' @return Invisibly, the path \code{outfile}.
 #' @export
 generate_nextflow <- function(outfile,
@@ -82,7 +90,8 @@ generate_nextflow <- function(outfile,
                               process_name = "mH",
                               executor = "slurm",
                               overwrite = FALSE,
-                              additional_cluster_options = NULL) {
+                              additional_cluster_options = NULL,
+                              modelDir = NULL) {
 
   # --- input validation ---
   .nfw_check_string  <- function(x, nm) {
@@ -173,6 +182,15 @@ generate_nextflow <- function(outfile,
     ""
   }
 
+  # "Models" (the default) -> empty, generated file byte-identical to
+  # before this argument existed.
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE, must_exist = FALSE)
+  run_cmdstan_model_dir_arg <- if (identical(modelDir, "Models")) {
+    ""
+  } else {
+    paste0("modelDir  = \"", modelDir, "\",\n              ")
+  }
+
   compile_str <- if (compile) "TRUE" else "FALSE"
 
   # Channel.from() takes a bare list for multiple items, or a single quoted string
@@ -229,7 +247,8 @@ generate_nextflow <- function(outfile,
     '  source("!{initsfile}")\n',
     '\n',
     '  start.time <- Sys.time()\n',
-    '  run_cmdstan(', run_cmdstan_mpi_args, run_cmdstan_save_warmup_arg, 'chain     = !{chain},\n',
+    '  run_cmdstan(', run_cmdstan_mpi_args, run_cmdstan_save_warmup_arg,
+    run_cmdstan_model_dir_arg, 'chain     = !{chain},\n',
     '              init      = ', init_call, ',\n',
     '              modelName = mod_name,\n',
     '              tag       = label_tag,\n',

@@ -3,13 +3,13 @@
 ##
 ## Layout reused as-is (see cmdstan_mkdir()/compile_cmdstan()/edit_model()
 ## in compile.R): a model's Stan source lives at
-## Models/<mod>/model/<mod>.stan, its data/init files at
-## Models/<mod>/data/, and fit output CSVs at
-## Models/<mod>/model/<mod>/<mod>_<tag>_<chain>.csv (read_post()'s
+## <modelDir>/<mod>/model/<mod>.stan, its data/init files at
+## <modelDir>/<mod>/data/, and fit output CSVs at
+## <modelDir>/<mod>/model/<mod>/<mod>_<tag>_<chain>.csv (read_post()'s
 ## convention) -- copy_model_from() never touches that last directory, so
 ## fit outputs are never copied by construction.
 ##
-## Metadata is new: one YAML file per model, Models/<mod>/model/<mod>.meta.yml,
+## Metadata is new: one YAML file per model, <modelDir>/<mod>/model/<mod>.meta.yml,
 ## written/read by the small helpers below.
 
 .current_user <- function() {
@@ -29,12 +29,12 @@
 #' Read a model's metadata file, if any
 #'
 #' @param mod Model name.
-#' @param modelDir Model directory (default `"Models"`).
+#' @param modelDir Models directory, already resolved.
 #' @return The parsed metadata list, or `NULL` if the model has no
 #'   metadata file (e.g. it predates `copy_model_from()`, or is a root
 #'   model created by hand).
 #' @noRd
-.read_model_meta <- function(mod, modelDir = "Models") {
+.read_model_meta <- function(mod, modelDir) {
   path <- .model_meta_path(mod, modelDir)
   if (!file.exists(path)) return(NULL)
   yaml::read_yaml(path)
@@ -65,27 +65,27 @@
 #' identifying the child and its parent, and records the relationship in
 #' a metadata YAML file. Optionally copies the parent's data and/or init
 #' files, renamed to the child's name. Never touches fit output (CSVs,
-#' fit objects live under `Models/<mod>/model/<mod>/` and are not part of
+#' fit objects live under `<modelDir>/<mod>/model/<mod>/` and are not part of
 #' what this function reads or writes).
 #'
 #' @param parent Name of the parent model (must already exist at
-#'   `Models/<parent>/model/<parent>.stan`).
+#'   `<modelDir>/<parent>/model/<parent>.stan`).
 #' @param child Name of the new child model. Must be a legal Stan model
 #'   name (checked via [is_legal_stan_vname()]) and must differ from
 #'   `parent`.
-#' @param modelDir Model directory (default `"Models"`).
+#' @param modelDir Models directory. If `NULL` (default), see [stanflowr_model_dir()].
 #' @param description Optional one-line description of the child model,
 #'   written into both the header comment and the metadata file.
 #' @param copy_data Logical; copy the parent's data files (default
-#'   `TRUE`)? Files in `Models/<parent>/data/` are copied unless their
+#'   `TRUE`)? Files in `<modelDir>/<parent>/data/` are copied unless their
 #'   name matches `"init"` (case-insensitive) -- those are controlled by
 #'   `copy_inits` instead. Filenames starting with the parent's name are
 #'   renamed to start with the child's name.
 #' @param copy_inits Logical; copy the parent's init-related files
 #'   (default `FALSE`, since a child's parameter block usually differs
 #'   from its parent's, so inits usually need rewriting rather than
-#'   copying). When `TRUE`, copies any file in `Models/<parent>/data/`
-#'   whose name matches `"init"`, and `Models/<parent>/model/make_init.R`
+#'   copying). When `TRUE`, copies any file in `<modelDir>/<parent>/data/`
+#'   whose name matches `"init"`, and `<modelDir>/<parent>/model/make_init.R`
 #'   if it exists, both renamed/copied to the child.
 #' @param based_on Optional character vector naming other models this
 #'   child draws on conceptually (e.g. a prior source) beyond its direct
@@ -105,7 +105,7 @@
 #' copy_model_from("mod1", "mod2", description = "First child")
 #' setwd(old_wd)
 #' @export
-copy_model_from <- function(parent, child, modelDir = "Models", description = NULL,
+copy_model_from <- function(parent, child, modelDir = NULL, description = NULL,
                             copy_data = TRUE, copy_inits = FALSE,
                             based_on = NULL, tags = NULL, overwrite = FALSE) {
   if (!is.character(parent) || length(parent) != 1L || !nzchar(parent)) {
@@ -120,6 +120,7 @@ copy_model_from <- function(parent, child, modelDir = "Models", description = NU
   if (!is_legal_stan_vname(child)) {
     stop("'", child, "' is not a legal Stan model name (see is_legal_stan_vname()).", call. = FALSE)
   }
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE)
 
   parent_stan <- .model_stan_path(parent, modelDir)
   if (!file.exists(parent_stan)) {
@@ -193,7 +194,7 @@ copy_model_from <- function(parent, child, modelDir = "Models", description = NU
 #' model created before `copy_model_from()` was used) is reached.
 #'
 #' @param mod Model name to start from.
-#' @param modelDir Model directory (default `"Models"`).
+#' @param modelDir Models directory. If `NULL` (default), see [stanflowr_model_dir()].
 #' @return Character vector, root model first, `mod` last.
 #' @examples
 #' td <- file.path(tempdir(), "model_lineage_example")
@@ -205,7 +206,8 @@ copy_model_from <- function(parent, child, modelDir = "Models", description = NU
 #' model_lineage("mod3")
 #' setwd(old_wd)
 #' @export
-model_lineage <- function(mod, modelDir = "Models") {
+model_lineage <- function(mod, modelDir = NULL) {
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE)
   chain <- character(0)
   current <- mod
   seen <- character(0)
@@ -220,8 +222,8 @@ model_lineage <- function(mod, modelDir = "Models") {
 
 #' Table of all models and their lineage metadata
 #'
-#' @param modelDir Model directory (default `"Models"`).
-#' @return A data.frame with one row per subdirectory of `modelDir`:
+#' @param modelDir Models directory. If `NULL` (default), see [stanflowr_model_dir()].
+#' @return A data.frame with one row per subdirectory of the models directory:
 #'   `model`, `parent`, `description`, `tags` (comma-joined). Models with
 #'   no metadata file get `NA` for `parent`/`description`/`tags`.
 #' @examples
@@ -233,7 +235,8 @@ model_lineage <- function(mod, modelDir = "Models") {
 #' model_tree()
 #' setwd(old_wd)
 #' @export
-model_tree <- function(modelDir = "Models") {
+model_tree <- function(modelDir = NULL) {
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE)
   mods <- list.dirs(modelDir, recursive = FALSE, full.names = FALSE)
   rows <- lapply(mods, function(m) {
     meta <- .read_model_meta(m, modelDir)
@@ -254,7 +257,7 @@ model_tree <- function(modelDir = "Models") {
 #' recorded in the child's metadata at copy time.
 #'
 #' @param mod Model name (must have metadata recording a parent).
-#' @param modelDir Model directory (default `"Models"`).
+#' @param modelDir Models directory. If `NULL` (default), see [stanflowr_model_dir()].
 #' @return A list with `parent`, `changed` (logical), `stored_md5`,
 #'   `current_md5`.
 #' @examples
@@ -266,7 +269,8 @@ model_tree <- function(modelDir = "Models") {
 #' check_parent_changed("mod2")$changed
 #' setwd(old_wd)
 #' @export
-check_parent_changed <- function(mod, modelDir = "Models") {
+check_parent_changed <- function(mod, modelDir = NULL) {
+  modelDir <- .resolve_model_dir(modelDir, absolute = FALSE)
   meta <- .read_model_meta(mod, modelDir)
   if (is.null(meta) || is.null(meta$parent) || !nzchar(meta$parent)) {
     stop("'", mod, "' has no recorded parent in its metadata.", call. = FALSE)

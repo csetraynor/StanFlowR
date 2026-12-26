@@ -7,8 +7,8 @@
 #'
 #' @param mod Model name (e.g. `"mod10"`).
 #' @param which Which data variant's map to read (default `"full"`).
-#' @param dataDir Directory the map lives in (default
-#'   `file.path("Models", mod, "data")`).
+#' @param dataDir Directory the map lives in. If `NULL` (default),
+#'   `<models directory>/<mod>/data`; see [stanflowr_model_dir()].
 #' @return A data.frame with (at least) `stan_idx`, `group`,
 #'   `group_idx`, `USUBJID` columns, read from
 #'   `<dataDir>/<mod>_subject_map_<which>.csv`.
@@ -21,7 +21,8 @@
 #' write.csv(map, file.path(dataDir, "mod10_subject_map_full.csv"), row.names = FALSE)
 #' read_subject_map("mod10", dataDir = dataDir)
 #' @export
-read_subject_map <- function(mod, which = "full", dataDir = file.path("Models", mod, "data")) {
+read_subject_map <- function(mod, which = "full", dataDir = NULL) {
+  if (is.null(dataDir)) dataDir <- file.path(.resolve_model_dir(absolute = FALSE), mod, "data")
   path <- file.path(dataDir, paste0(mod, "_subject_map_", which, ".csv"))
   if (!file.exists(path)) stop("read_subject_map: no sidecar map at ", path, call. = FALSE)
   utils::read.csv(path, stringsAsFactors = FALSE)

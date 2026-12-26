@@ -1,6 +1,6 @@
 Package: StanFlowR
 Title: Orchestrate Stan Model Workflows via Native CmdStan Command Line
-Version: 0.5.0
+Version: 0.6.0
 Authors@R:
     person("Carlos", "Traynor", , "carlos.traynor.qcp@gmail.com", role = c("aut", "cre"))
 Description: Provides an end-to-end workflow for Bayesian modeling with Stan
@@ -32,6 +32,7 @@ Imports:
     utils,
     yaml
 Suggests:
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1

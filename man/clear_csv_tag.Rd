@@ -11,7 +11,9 @@ clear_csv_tag(mod_name, label_tag, modelDir, ndraws = NULL)
 
 \item{label_tag}{Tag used in file naming.}
 
-\item{modelDir}{Path to model directory.}
+\item{modelDir}{Path to the model's \code{model/} folder (not the models
+directory). Defaults to \code{<models directory>/<mod_name>/model}; see
+\code{\link{stanflowr_model_dir}()}.}
 
 \item{ndraws}{Optional expected draw count for safety check.}
 }

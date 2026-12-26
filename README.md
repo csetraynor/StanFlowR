@@ -41,6 +41,19 @@ post <- read_post("mymodel", tag = "v1")
 
 For MPI, pass `mpi = TRUE, mpi_nprocs = <n>` to `run_cmdstan()`. For cluster submission, `generate_nextflow()` writes a `.nf` file that calls `run_cmdstan()` per chain as a SLURM job; `launch_nextflow()` runs it.
 
+### Using a different models directory
+
+By default, models live in `Models/`. If your project uses another name, such as `models/` or `stan_models/`, tell StanFlowR once per session:
+
+```r
+stanflowr_model_dir("models")   # sets options(stanflowr.modelDir = "models")
+stanflowr_model_dir()           # the directory functions will use
+```
+
+To make this the default for a project, add `options(stanflowr.modelDir = "models")` to the `.Rprofile` in the project root. Any function that takes `modelDir` also accepts it per call, as a relative or absolute path. Without the argument or the option, StanFlowR uses `models/` or `Models/` if exactly one of them exists in the working directory. If both exist, it stops and asks you to choose. If neither exists, it falls back to `Models/`. Inside it, each model has `<modelDir>/<mod>/model/` and `<modelDir>/<mod>/data/`.
+
+`generate_nextflow()` writes the directory into the generated `run_cmdstan()` call when it isn't `Models`, because the cluster job doesn't read your project's `.Rprofile`. Its `data_file` and `initfile` paths are written as you give them.
+
 ### Creating a child model from an existing one
 
 `copy_model_from()` is the Stan/Torsten analogue of `bbr::copy_model_from()`: it copies a parent's `.stan` file into a new model directory, prepends a header recording the parent/date/description, writes a metadata YAML file, and (optionally) copies the parent's data/init files renamed to the child's name. It never copies fit output.

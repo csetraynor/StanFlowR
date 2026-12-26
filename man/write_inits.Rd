@@ -8,7 +8,7 @@ write_inits(
   init,
   chain,
   modelName,
-  modelDir = "Models",
+  modelDir = NULL,
   seed = sample.int(.Machine$integer.max, 1),
   label = NULL,
   force = TRUE,
@@ -22,7 +22,8 @@ write_inits(
 
 \item{modelName}{Name of the model.}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see
+\code{\link{stanflowr_model_dir}()}.}
 
 \item{seed}{Random seed.}
 

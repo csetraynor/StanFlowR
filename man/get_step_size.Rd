@@ -4,12 +4,15 @@
 \alias{get_step_size}
 \title{Get step size from warmup output}
 \usage{
-get_step_size(model, modelfile = NULL)
+get_step_size(model, modelfile = NULL, modelDir = NULL)
 }
 \arguments{
 \item{model}{Model name.}
 
 \item{modelfile}{Path to CSV file (default: warmup chain 1 output).}
+
+\item{modelDir}{Models directory, used when \code{modelfile} is
+\code{NULL}. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.}
 }
 \value{
 Numeric step size.

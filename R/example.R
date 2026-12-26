@@ -41,7 +41,8 @@ prepare_example <- function(example = c("pk2cpt", "friberg"), cmdstan_dir = NULL
   }
 
   # Copy model file and create directory structure
-  local_stan <- file.path("Models", paste0(model_name, ".stan"))
+  modelDir <- .resolve_model_dir(absolute = FALSE)
+  local_stan <- file.path(modelDir, paste0(model_name, ".stan"))
   if (!file.exists(local_stan)) {
     file.copy(model_file, local_stan)
   }
@@ -49,12 +50,12 @@ prepare_example <- function(example = c("pk2cpt", "friberg"), cmdstan_dir = NULL
   cmdstan_mkdir(model_name)
 
   # Copy data and init files
-  data_dest <- file.path("Models", model_name, "data", paste0(model_name, ".data.R"))
+  data_dest <- file.path(modelDir, model_name, "data", paste0(model_name, ".data.R"))
   if (!file.exists(data_dest) && file.exists(data_file)) {
     file.copy(data_file, data_dest)
   }
 
-  init_dest <- file.path("Models", model_name, "data", paste0(model_name, ".init.R"))
+  init_dest <- file.path(modelDir, model_name, "data", paste0(model_name, ".init.R"))
   if (!file.exists(init_dest) && file.exists(init_file)) {
     file.copy(init_file, init_dest)
   }
@@ -114,7 +115,8 @@ compile_run_example <- function(example = c("pk2cpt", "friberg"), cmdstan_dir = 
               tag = "test",
               iter = 1,
               warmup = 1,
-              data = file.path("Models", example, "data", paste0(example, ".data.R")))
+              data = file.path(.resolve_model_dir(absolute = FALSE), example, "data",
+                               paste0(example, ".data.R")))
 
   message("Example '", example, "' completed.")
   invisible(0)

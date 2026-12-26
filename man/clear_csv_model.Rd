@@ -9,7 +9,10 @@ clear_csv_model(modelName, modelDir)
 \arguments{
 \item{modelName}{Name of the model.}
 
-\item{modelDir}{Path to directory containing the CSV files.}
+\item{modelDir}{Path to the directory containing the CSV files (not the
+models directory). Defaults to
+\code{<models directory>/<modelName>/model/<modelName>}; see
+\code{\link{stanflowr_model_dir}()}.}
 }
 \description{
 Removes all CSV output files from a model directory.

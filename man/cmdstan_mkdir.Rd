@@ -4,14 +4,15 @@
 \alias{cmdstan_mkdir}
 \title{Create CmdStan model directory structure}
 \usage{
-cmdstan_mkdir(modelName, modelFile, modelDir = "Models", delete = TRUE)
+cmdstan_mkdir(modelName, modelFile, modelDir = NULL, delete = TRUE)
 }
 \arguments{
 \item{modelName}{Name of the model.}
 
-\item{modelFile}{Path to the .stan file. Defaults to \code{Models/<modelName>.stan}.}
+\item{modelFile}{Path to the .stan file. Defaults to \code{<modelDir>/<modelName>.stan}.}
 
-\item{modelDir}{Parent directory for models (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see
+\code{\link{stanflowr_model_dir}()}.}
 
 \item{delete}{Logical; remove original .stan file after copying? Default \code{TRUE}.}
 }

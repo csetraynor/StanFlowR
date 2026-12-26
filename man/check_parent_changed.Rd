@@ -4,12 +4,12 @@
 \alias{check_parent_changed}
 \title{Check whether a model's parent has changed since it was copied}
 \usage{
-check_parent_changed(mod, modelDir = "Models")
+check_parent_changed(mod, modelDir = NULL)
 }
 \arguments{
 \item{mod}{Model name (must have metadata recording a parent).}
 
-\item{modelDir}{Model directory (default \code{"Models"}).}
+\item{modelDir}{Models directory. If \code{NULL} (default), see \code{\link[=stanflowr_model_dir]{stanflowr_model_dir()}}.}
 }
 \value{
 A list with \code{parent}, \code{changed} (logical), \code{stored_md5},

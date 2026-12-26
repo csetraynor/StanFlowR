@@ -24,28 +24,29 @@
 #' Shared init-handling logic used by all user-facing runners.
 #' @noRd
 .prepare_run <- function(chain, modelName, init, init_dir, data, tag, seed,
-                         init_format = c("json", "rdump")) {
+                         init_format = c("json", "rdump"), modelDir = NULL) {
   init_format <- match.arg(init_format)
+  modelDir <- .resolve_model_dir(modelDir)
   SEED <- seed + chain
   set.seed(SEED)
   init_file <- NULL
 
   if (!is.null(init) && !init_dir) {
-    write_inits(init, chain, modelName, label = tag, format = init_format)
-    init_file <- get_init_file(modelName, "Models", chain, tag = tag,
+    write_inits(init, chain, modelName, modelDir, label = tag, format = init_format)
+    init_file <- get_init_file(modelName, modelDir, chain, tag = tag,
                                format = init_format)
   }
 
   if (is.null(init) && init_dir) {
-    init_file <- get_init_file(modelName, "Models", chain, tag = tag,
+    init_file <- get_init_file(modelName, modelDir, chain, tag = tag,
                                format = init_format)
   }
 
   if (is.null(data)) {
-    data <- file.path(getwd(), "Models", modelName, "data", paste0(modelName, ".data.R"))
+    data <- file.path(modelDir, modelName, "data", paste0(modelName, ".data.R"))
   }
 
-  model <- file.path(get_model_file(modelName), modelName)
+  model <- file.path(get_model_file(modelName, modelDir), modelName)
 
   list(SEED = SEED, init_file = init_file, data = data, model = model)
 }
@@ -72,20 +73,31 @@
 #' @param model Model name (without .stan extension).
 #' @param dir Path to CmdStan installation. If \code{NULL}, resolved via
 #'   \code{getOption("StanFlowR.cmdstan_path")} or \code{Sys.getenv("CMDSTAN_PATH")}.
-#' @param modeldir Full path to the model executable (without extension).
-#'   Defaults to \code{Models/<model>/model/<model>}.
+#' @param modelDir Models directory, relative to the working directory or
+#'   absolute. If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.
+#'   The model is compiled at \code{<modelDir>/<model>/model/<model>/<model>}.
 #' @param compiler_flags Optional compiler flags (e.g., \code{"--use-opencl"}).
+#' @param modeldir Deprecated; use \code{modelDir}. If given, it is used
+#'   (with a warning once per session). Giving both with different values
+#'   is an error.
 #' @export
-compile_cmdstan <- function(model, dir = NULL, modeldir, compiler_flags = NULL) {
-  dir <- .resolve_cmdstan_path(dir)
-
-  if (missing(modeldir)) {
-    modeldir <- file.path(getwd(), "Models", model, "model", model)
-  } else {
-    modeldir <- file.path(getwd(), modeldir, model, "model", model)
+compile_cmdstan <- function(model, dir = NULL, modelDir = NULL, compiler_flags = NULL,
+                            modeldir = NULL) {
+  if (!is.null(modeldir)) {
+    if (!is.null(modelDir) && !identical(modelDir, modeldir)) {
+      stop("compile_cmdstan(): 'modeldir' and 'modelDir' differ; give only ",
+           "'modelDir'.", call. = FALSE)
+    }
+    if (is.null(.sfr_state$modeldir_warned)) {
+      .sfr_state$modeldir_warned <- TRUE
+      warning("compile_cmdstan(): 'modeldir' is deprecated; use 'modelDir'. ",
+              "This warning is shown once per session.", call. = FALSE)
+    }
+    modelDir <- modeldir
   }
-
-  compileModel(model = modeldir, stanDir = dir, compiler_flags = compiler_flags)
+  dir <- .resolve_cmdstan_path(dir)
+  exe <- file.path(.resolve_model_dir(modelDir), model, "model", model)
+  compileModel(model = exe, stanDir = dir, compiler_flags = compiler_flags)
 }
 
 
@@ -126,21 +138,23 @@ compileModel <- function(model, stanDir, compiler_flags = NULL) {
 #' Creates the standard directory layout for a CmdStan model: data/ and model/ subdirectories.
 #'
 #' @param modelName Name of the model.
-#' @param modelFile Path to the .stan file. Defaults to \code{Models/<modelName>.stan}.
-#' @param modelDir Parent directory for models (default \code{"Models"}).
+#' @param modelFile Path to the .stan file. Defaults to \code{<modelDir>/<modelName>.stan}.
+#' @param modelDir Models directory. If \code{NULL} (default), see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @param delete Logical; remove original .stan file after copying? Default \code{TRUE}.
 #' @return Invisibly returns 0.
 #' @export
-cmdstan_mkdir <- function(modelName, modelFile, modelDir = "Models", delete = TRUE) {
+cmdstan_mkdir <- function(modelName, modelFile, modelDir = NULL, delete = TRUE) {
+  modelDir <- .resolve_model_dir(modelDir)
   if (missing(modelFile)) {
-    modelFile <- file.path(getwd(), modelDir, paste0(modelName, ".stan"))
+    modelFile <- file.path(modelDir, paste0(modelName, ".stan"))
   }
   if (!file.exists(modelFile)) {
     warning("The model file ", modelFile, " does not exist.")
     return(invisible(1))
   }
 
-  target_dir <- file.path(getwd(), modelDir, modelName)
+  target_dir <- file.path(modelDir, modelName)
   dir.create(target_dir, showWarnings = FALSE)
   dir.create(file.path(target_dir, "data"), showWarnings = FALSE)
   dir.create(file.path(target_dir, "model"), showWarnings = FALSE)
@@ -163,14 +177,15 @@ cmdstan_mkdir <- function(modelName, modelFile, modelDir = "Models", delete = TR
 #' @param modelName Name of the model (used for default file path).
 #' @param tag Optional identifier for building different datasets.
 #' @param modelFile Explicit output path (overrides defaults).
+#' @param modelDir Models directory, used when \code{modelFile} is missing.
+#'   If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.
 #' @export
-write_data <- function(data, modelName, tag, modelFile) {
+write_data <- function(data, modelName, tag, modelFile, modelDir = NULL) {
   if (!missing(modelFile)) {
     destiny <- modelFile
-  } else if (missing(tag)) {
-    destiny <- file.path("Models", modelName, "data", paste0(modelName, ".data.R"))
   } else {
-    destiny <- file.path("Models", modelName, "data", paste0(modelName, "_", tag, ".data.R"))
+    file <- if (missing(tag)) paste0(modelName, ".data.R") else paste0(modelName, "_", tag, ".data.R")
+    destiny <- file.path(.resolve_model_dir(modelDir, absolute = FALSE), modelName, "data", file)
   }
   with(data, new_stanrdump(ls(data), destiny))
 }
@@ -179,17 +194,17 @@ write_data <- function(data, modelName, tag, modelFile) {
 #' Get path to initial values file
 #'
 #' @param modelName Name of model.
-#' @param modelDir Model directory (default \code{"Models"}).
+#' @param modelDir Models directory (\code{NULL}: resolved).
 #' @param chain Chain ID.
 #' @param tag Run tag.
 #' @param format Init file format: \code{"json"} (default) or \code{"rdump"}.
 #' @return File path to the init file.
 #' @noRd
-get_init_file <- function(modelName, modelDir = "Models", chain, tag,
+get_init_file <- function(modelName, modelDir = NULL, chain, tag,
                           format = c("json", "rdump")) {
   format <- match.arg(format)
   ext <- if (format == "json") "init.json" else "init.R"
-  file.path(getwd(), modelDir, modelName, "model", modelName,
+  file.path(.resolve_model_dir(modelDir), modelName, "model", modelName,
             paste0("temp", tag), chain, ext)
 }
 
@@ -197,10 +212,10 @@ get_init_file <- function(modelName, modelDir = "Models", chain, tag,
 #' Get path to compiled model executable
 #'
 #' @param modelName Name of model.
-#' @param modelDir Model directory (default \code{"Models"}).
+#' @param modelDir Models directory (\code{NULL}: resolved).
 #' @return Directory path containing the model executable.
 #' @noRd
-get_model_file <- function(modelName, modelDir = "Models") {
-  file.path(getwd(), modelDir, modelName, "model", modelName )
+get_model_file <- function(modelName, modelDir = NULL) {
+  file.path(.resolve_model_dir(modelDir), modelName, "model", modelName)
 }
 

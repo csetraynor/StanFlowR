@@ -4,7 +4,7 @@
 \alias{write_data}
 \title{Write Stan data file}
 \usage{
-write_data(data, modelName, tag, modelFile)
+write_data(data, modelName, tag, modelFile, modelDir = NULL)
 }
 \arguments{
 \item{data}{A named list of Stan data.}
@@ -14,6 +14,9 @@ write_data(data, modelName, tag, modelFile)
 \item{tag}{Optional identifier for building different datasets.}
 
 \item{modelFile}{Explicit output path (overrides defaults).}
+
+\item{modelDir}{Models directory, used when \code{modelFile} is missing.
+If \code{NULL} (default), see \code{\link{stanflowr_model_dir}()}.}
 }
 \description{
 Writes a Stan data list to an R dump file.

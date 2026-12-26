@@ -4,10 +4,13 @@
 \alias{edit_model}
 \title{Open a Stan model file in the editor}
 \usage{
-edit_model(mod_name)
+edit_model(mod_name, modelDir = NULL)
 }
 \arguments{
-\item{mod_name}{Name of the model (corresponds to directory name under Models/).}
+\item{mod_name}{Name of the model (its folder name in the models directory).}
+
+\item{modelDir}{Models directory. If \code{NULL} (default), see
+\code{\link{stanflowr_model_dir}()}.}
 }
 \description{
 Open a Stan model file in the editor

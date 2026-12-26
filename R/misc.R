@@ -24,10 +24,13 @@ nlist <- function(...) {
 
 #' Open a Stan model file in the editor
 #'
-#' @param mod_name Name of the model (corresponds to directory name under Models/).
+#' @param mod_name Name of the model (its folder name in the models directory).
+#' @param modelDir Models directory. If \code{NULL} (default), see
+#'   \code{\link{stanflowr_model_dir}()}.
 #' @export
-edit_model <- function(mod_name) {
-  file.edit(file.path("Models", mod_name, "model", paste0(mod_name, ".stan")))
+edit_model <- function(mod_name, modelDir = NULL) {
+  file.edit(file.path(.resolve_model_dir(modelDir, absolute = FALSE), mod_name, "model",
+                      paste0(mod_name, ".stan")))
 }
 
 
